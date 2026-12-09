@@ -130,6 +130,8 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	# Continue à lire les périphériques pendant la pause (menus, reconnexion).
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	process_physics_priority = -100
 	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.connect(_on_joy_connection_changed)

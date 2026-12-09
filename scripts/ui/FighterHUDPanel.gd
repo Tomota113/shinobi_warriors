@@ -244,7 +244,8 @@ func _refresh_portrait() -> void:
 	_last_form_index = _fighter.form_index
 	var form: FormData = _fighter.current_form()
 	var form_id: String = String(form.id) if form != null and form.id != &"" else "hayato_s1"
-	var path: String = "%s/%s.png" % [PORTRAIT_DIR, form_id]
+	var palette: int = _fighter.get_visual().palette_index if _fighter.get_visual() != null else 0
+	var path: String = FighterVisual.resolve_palette_path("%s/%s.png" % [PORTRAIT_DIR, form_id], palette)
 	_portrait_path = path
 	_portrait_texture = _load_portrait(path)
 
@@ -306,8 +307,10 @@ func _draw() -> void:
 
 	if _portrait_texture != null:
 		if mirrored:
-			var draw_rect_flip: Rect2 = Rect2(inner_rect.position + Vector2(PORTRAIT_SIZE, 0.0), Vector2(-PORTRAIT_SIZE, PORTRAIT_SIZE))
-			draw_texture_rect(_portrait_texture, draw_rect_flip, false)
+			# Un Rect2 de taille négative n'est pas dessiné : on retourne via la transformation.
+			draw_set_transform(Vector2(inner_rect.end.x, inner_rect.position.y), 0.0, Vector2(-1.0, 1.0))
+			draw_texture_rect(_portrait_texture, Rect2(Vector2.ZERO, inner_rect.size), false)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		else:
 			draw_texture_rect(_portrait_texture, inner_rect, false)
 

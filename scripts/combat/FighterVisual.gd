@@ -78,14 +78,36 @@ func _physics_process(_delta: float) -> void:
 	_sync_visuals(form)
 
 
+## Palette du combattant : 0 = normale, 1 = alternative (« _alt », J2 en combat miroir).
+## Si la variante n'existe pas, la palette normale est utilisée.
+var palette_index: int = 0:
+	set(value):
+		if palette_index == value:
+			return
+		palette_index = value
+		if _fighter != null and body_sprite != null:
+			reload_atlas()
+
+
+## Ajoute le suffixe « _alt » à un chemin de ressource si la palette alternative est demandée et existe.
+static func resolve_palette_path(base_path: String, palette: int) -> String:
+	if palette <= 0 or base_path.is_empty():
+		return base_path
+	var alt_path: String = "%s_alt.%s" % [base_path.get_basename(), base_path.get_extension()]
+	if ResourceLoader.exists(alt_path) or FileAccess.file_exists(alt_path):
+		return alt_path
+	return base_path
+
+
 func _resolve_atlas_path(form: FormData) -> String:
 	if form == null:
 		return ""
+	var base: String = ""
 	if not form.spritesheet_path.is_empty():
-		return form.spritesheet_path
-	if form.id != &"":
-		return "res://assets/sprites/fighters/%s.png" % String(form.id)
-	return ""
+		base = form.spritesheet_path
+	elif form.id != &"":
+		base = "res://assets/sprites/fighters/%s.png" % String(form.id)
+	return resolve_palette_path(base, palette_index)
 
 
 func reload_atlas() -> void:

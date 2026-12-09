@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="AIProfile" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/ai/AIProfile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"normal"
+reaction_ticks = 16
+guard_chance = 0.35
+kawarimi_chance = 0.15
+pursue_chance = 0.4
+max_combo = 3
+smash_chance = 0.4
+projectile_rate = 0.6
+sp_rate = 0.3
+charge_rate = 0.5
+transform_asap = false
+preferred_range = 40.0
+dash_approach_rate = 0.3

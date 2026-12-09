@@ -11,7 +11,7 @@
    - logique dans `_physics_process`.
 6. Assets générés = placeholders. Respecte le format d'atlas documenté pour qu'ils restent remplaçables.
 7. Avant de rendre la main :
-   - lance `godot --headless --path . --quit` (aucune erreur de parsing) et les tests `tests/` s'ils existent ;
+   - lance `godot --headless --path . --quit` (aucune erreur de parsing) et les tests avec `godot4 --headless --fixed-fps 60 --path . -s tests/run_tests.gd` ;
    - donne la liste des fichiers créés ou modifiés et le résultat des tests.
 8. Ne fais pas de commit git : c'est le relecteur qui commit après validation.
 9. Dans le code et les textes du jeu, utilise uniquement les noms de l'univers de `DESIGN.md` §4.

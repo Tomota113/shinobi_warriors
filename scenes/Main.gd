@@ -1,101 +1,148 @@
-extends Control
-## Scène de diagnostic Bootstrap : rejoint les slots J1/J2 via InputRouter.try_join
-## et affiche en direct l'état des entrées de chaque combattant.
+extends Node2D
+## Menu principal : J1 et J2 rejoignent en appuyant sur un bouton de leur périphérique
+## (DESIGN.md §5.7), puis choix de la difficulté de l'IA et de la langue.
+## Si J2 n'a pas rejoint, l'IA le contrôle.
 
 const BATTLE_SCENE_PATH: String = "res://scenes/battle/Battle.tscn"
+const ARENA_SCENE: PackedScene = preload("res://scenes/arenas/KazaDake.tscn")
+const DIFFICULTIES: Array[String] = ["easy", "normal", "hard", "very_hard"]
+const DIFFICULTY_KEYS: Array[String] = ["DIFF_EASY", "DIFF_NORMAL", "DIFF_HARD", "DIFF_VERY_HARD"]
+const LANGUAGES: Array[String] = ["fr", "en"]
+const LANGUAGE_KEYS: Array[String] = ["LANG_FR", "LANG_EN"]
+const COLOR_TITLE: Color = Color(0.98, 0.80, 0.30, 1.0)
+const COLOR_TEXT: Color = Color(0.93, 0.92, 0.86, 1.0)
+const COLOR_DIM: Color = Color(0.60, 0.64, 0.72, 1.0)
+const COLOR_P1: Color = Color(0.35, 0.65, 1.0, 1.0)
+const COLOR_P2: Color = Color(1.0, 0.42, 0.40, 1.0)
 
-@onready var _header_label: Label = $MarginContainer/VBoxContainer/HeaderLabel
-@onready var _status_label: Label = $MarginContainer/VBoxContainer/StatusLabel
-@onready var _slot_labels: Array[Label] = [
-	$MarginContainer/VBoxContainer/SlotsContainer/Slot0Label,
-	$MarginContainer/VBoxContainer/SlotsContainer/Slot1Label,
-]
-
-
-var _p1_ready_for_launch: bool = false
+var menu: PixelMenu
+var _overlay: Control
+var _router: Node
+var _game_state: Node
+var _locale: Node
 
 
 func _ready() -> void:
-	_update_header()
-	if not InputRouter.device_disconnected.is_connected(_on_device_disconnected):
-		InputRouter.device_disconnected.connect(_on_device_disconnected)
-	if not InputRouter.device_reconnected.is_connected(_on_device_reconnected):
-		InputRouter.device_reconnected.connect(_on_device_reconnected)
-	if not LocaleManager.locale_changed.is_connected(_on_locale_changed):
-		LocaleManager.locale_changed.connect(_on_locale_changed)
+	_router = get_node("/root/InputRouter")
+	_game_state = get_node("/root/GameState")
+	_locale = get_node("/root/LocaleManager")
+
+	var arena: Arena = ARENA_SCENE.instantiate() as Arena
+	add_child(arena)
+	var cam: Camera2D = Camera2D.new()
+	var spawn_y: float = arena.get_spawn_position(0).y
+	cam.position = Vector2(arena.get_bounds().get_center().x, spawn_y - 140.0)
+	add_child(cam)
+	cam.make_current()
+
+	var ui: CanvasLayer = CanvasLayer.new()
+	add_child(ui)
+	var shade: ColorRect = ColorRect.new()
+	shade.color = Color(0.02, 0.03, 0.07, 0.55)
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(shade)
+
+	_overlay = Control.new()
+	_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_overlay.draw.connect(_draw_overlay)
+	ui.add_child(_overlay)
+
+	menu = PixelMenu.new()
+	menu.custom_minimum_size = Vector2(230.0, 0.0)
+	ui.add_child(menu)
+	menu.set_items([
+		{"id": &"fight", "label": "MENU_FIGHT"},
+		{"id": &"difficulty", "label": "MENU_DIFFICULTY", "values": DIFFICULTY_KEYS,
+			"value_index": maxi(0, DIFFICULTIES.find(String(_game_state.difficulty)))},
+		{"id": &"language", "label": "MENU_LANGUAGE", "values": LANGUAGE_KEYS,
+			"value_index": maxi(0, LANGUAGES.find(String(_game_state.language)))},
+	])
+	menu.position = Vector2((640.0 - menu.size.x) * 0.5, 228.0)
+	menu.activated.connect(_on_menu_activated)
+	menu.value_changed.connect(_on_value_changed)
+
+	_router.slot_assigned.connect(_on_slots_changed.unbind(2))
+	_router.slot_unassigned.connect(_on_slots_changed.unbind(1))
 
 
 func _input(event: InputEvent) -> void:
 	if event is InputEventKey:
-		var key_event: InputEventKey = event as InputEventKey
-		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_ESCAPE:
-			InputRouter.unassign(0)
-			InputRouter.unassign(1)
-			_status_label.text = "Slots réinitialisés (ESC)."
+		var key: InputEventKey = event as InputEventKey
+		if key.pressed and not key.echo and key.physical_keycode == KEY_ESCAPE:
+			_router.unassign(0)
+			_router.unassign(1)
+			get_viewport().set_input_as_handled()
 			return
-
-	var joined_slot: int = InputRouter.try_join(event)
-	if joined_slot != -1:
-		var device: String = InputRouter.get_device(joined_slot)
-		_status_label.text = "J%d rejoint : %s" % [joined_slot + 1, device]
+	# Le premier appui d'un périphérique libre sert à rejoindre : il ne doit pas aussi valider le menu.
+	if int(_router.try_join(event)) != -1:
+		get_viewport().set_input_as_handled()
 
 
-func _physics_process(_delta: float) -> void:
-	for slot: int in range(InputRouter.SLOT_COUNT):
-		_slot_labels[slot].text = _format_slot(slot)
-
-	var p1_connected: bool = (
-		not InputRouter.get_device(0).is_empty()
-		and not InputRouter.is_slot_disconnected(0)
-	)
-	if not p1_connected:
-		_p1_ready_for_launch = false
-		return
-
-	var p1_input: FighterInput = InputRouter.get_input(0)
-	if p1_input == null:
-		return
-	if not _p1_ready_for_launch:
-		if not p1_input.is_pressed(&"attack_melee"):
-			_p1_ready_for_launch = true
-	elif p1_input.is_just_pressed(&"attack_melee"):
-		get_tree().change_scene_to_file(BATTLE_SCENE_PATH)
+func start_battle() -> void:
+	if String(_router.get_device(0)).is_empty():
+		_router.assign(0, "keyboard_left")
+	var j2_human: bool = not String(_router.get_device(1)).is_empty()
+	_game_state.match_ai_slots[0] = false
+	_game_state.match_ai_slots[1] = not j2_human
+	_game_state.save_data()
+	get_tree().change_scene_to_file(BATTLE_SCENE_PATH)
 
 
-func _format_slot(slot: int) -> String:
-	var slot_key: String = "SLOT_P1" if slot == 0 else "SLOT_P2"
-	var device: String = InputRouter.get_device(slot)
-	var device_text: String = tr("JOIN_WAITING") if device.is_empty() else device
-	if not device.is_empty() and InputRouter.is_slot_disconnected(slot):
-		device_text = "%s (déconnecté)" % device
-	var lines: PackedStringArray = PackedStringArray([
-		"%s — %s" % [tr(slot_key), device_text],
-	])
-
-	var fighter_input: FighterInput = InputRouter.get_input(slot)
-	if fighter_input == null:
-		return "\n".join(lines)
-
-	lines.append("move: (%.2f, %.2f)" % [fighter_input.move.x, fighter_input.move.y])
-	for action: StringName in FighterInput.ACTIONS:
-		var pressed_flag: String = "ON " if fighter_input.is_pressed(action) else "---"
-		var buf_flag: String = "[BUF]" if fighter_input.buffered(action) else ""
-		lines.append("%-18s %s %s" % [String(action), pressed_flag, buf_flag])
-
-	return "\n".join(lines)
+func _on_menu_activated(item_id: StringName) -> void:
+	if item_id == &"fight":
+		start_battle()
 
 
-func _update_header() -> void:
-	_header_label.text = "%s — %s  [J1 attack_melee: Combat | ESC: reset]" % [tr("GAME_TITLE"), tr("JOIN_PROMPT")]
+func _on_value_changed(item_id: StringName, value_index: int) -> void:
+	match item_id:
+		&"difficulty":
+			_game_state.difficulty = DIFFICULTIES[value_index]
+		&"language":
+			_game_state.language = LANGUAGES[value_index]
+			_locale.set_locale(LANGUAGES[value_index])
+	_game_state.save_data()
+	menu.queue_redraw()
+	_overlay.queue_redraw()
 
 
-func _on_device_disconnected(slot: int) -> void:
-	_status_label.text = "Périphérique débranché sur J%d (slot réservé)" % (slot + 1)
+func _on_slots_changed() -> void:
+	_overlay.queue_redraw()
 
 
-func _on_device_reconnected(slot: int) -> void:
-	_status_label.text = "Périphérique rebranché sur J%d" % (slot + 1)
+func _device_label(device: String) -> String:
+	if device == "keyboard_left":
+		return tr("DEVICE_KB_LEFT")
+	if device == "keyboard_right":
+		return tr("DEVICE_KB_RIGHT")
+	if device == "touch":
+		return tr("DEVICE_TOUCH")
+	if device.begins_with("joypad:"):
+		return tr("DEVICE_JOYPAD_FMT") % (int(device.substr(7)) + 1)
+	return device
 
 
-func _on_locale_changed(_new_locale: String) -> void:
-	_update_header()
+func _draw_overlay() -> void:
+	var font: Font = FighterHUDPanel._ensure_font()
+	_overlay.draw_string(font, Vector2(0.0, 60.0), tr("GAME_TITLE").to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 640.0, 24, COLOR_TITLE)
+	_overlay.draw_string(font, Vector2(0.0, 84.0), tr("JOIN_PROMPT"), HORIZONTAL_ALIGNMENT_CENTER, 640.0, 10, COLOR_DIM)
+	for slot: int in range(2):
+		var box: Rect2 = Rect2(70.0 + 300.0 * slot, 108.0, 200.0, 92.0)
+		var accent: Color = COLOR_P1 if slot == 0 else COLOR_P2
+		_overlay.draw_rect(box, Color(0.05, 0.07, 0.12, 0.85))
+		_overlay.draw_rect(box, accent, false, 2.0)
+		_overlay.draw_string(font, box.position + Vector2(0.0, 26.0), tr("SLOT_P1" if slot == 0 else "SLOT_P2"), HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 20, accent)
+		var device: String = String(_router.get_device(slot))
+		var text: String
+		var color: Color = COLOR_TEXT
+		if not device.is_empty():
+			text = _device_label(device)
+		elif slot == 1:
+			text = "%s  (%s)" % [tr("JOIN_CPU"), tr(DIFFICULTY_KEYS[menu.get_value_index(&"difficulty")])]
+			color = COLOR_DIM
+		else:
+			text = tr("JOIN_PRESS")
+			color = COLOR_DIM
+		_overlay.draw_string(font, box.position + Vector2(0.0, 60.0), text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10, color)
+	_overlay.draw_string(font, Vector2(0.0, 348.0), "%s   ·   %s : %d" % [tr("MAIN_HINT"), "Ryo", int(_game_state.ryo)], HORIZONTAL_ALIGNMENT_CENTER, 640.0, 10, COLOR_DIM)

@@ -17,6 +17,10 @@ var difficulty: String = DEFAULT_DIFFICULTY
 var record_survie: int = DEFAULT_SURVIVAL_RECORD
 var ryo: int = DEFAULT_RYO
 
+## Réglages du prochain combat (non sauvegardés) : slots contrôlés par l'IA.
+## Rempli par le menu principal, relu par Battle (et donc conservé pour la revanche).
+var match_ai_slots: Array[bool] = [false, false]
+
 
 func _ready() -> void:
 	load_data()

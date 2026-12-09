@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import math
+import dataclasses
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple
@@ -199,6 +200,47 @@ class Pose:
     vanish_fade: bool = False
     aura_sparks: int = 0
     transform_burst: float = 0.0
+
+
+# Palettes alternatives (« _alt ») : utilisées par J2 dans un combat miroir.
+# Seules les couleurs de tenue, de cheveux et d'accent changent ; la peau reste identique.
+ALT_PALETTES: Dict[str, Dict[str, object]] = {
+    "hayato_s1": dict(
+        hair=(58, 24, 30, 255), hair_shadow=(30, 12, 16, 255),
+        tunic=(204, 48, 60, 255), tunic_shadow=(128, 24, 36, 255),
+        pants=(52, 30, 36, 255), pants_shadow=(30, 16, 20, 255),
+        accent=(222, 228, 238, 255), accent_shadow=(150, 160, 178, 255),
+        scarf=(44, 44, 54, 255), scarf_shadow=(22, 22, 28, 255),
+        eye_color=(248, 113, 113, 255),
+    ),
+    "hayato_s2": dict(
+        hair=(244, 200, 200, 255), hair_shadow=(180, 118, 118, 255),
+        tunic=(70, 74, 88, 255), tunic_shadow=(40, 42, 52, 255),
+        pants=(120, 24, 36, 255), pants_shadow=(70, 12, 20, 255),
+        accent=(239, 68, 68, 255), accent_shadow=(153, 27, 27, 255),
+        scarf=(239, 68, 68, 255), scarf_shadow=(153, 27, 27, 255),
+        claw_color=(252, 165, 165, 255), spark_color=(252, 165, 165, 255),
+        eye_color=(239, 68, 68, 255),
+    ),
+    "hayato_s3": dict(
+        hair=(255, 222, 236, 255), hair_shadow=(236, 72, 153, 255),
+        tunic=(255, 236, 244, 255), tunic_shadow=(219, 39, 119, 255),
+        pants=(190, 24, 93, 255), pants_shadow=(131, 24, 67, 255),
+        accent=(255, 255, 255, 255), accent_shadow=(244, 63, 94, 255),
+        scarf=(255, 228, 240, 255), scarf_shadow=(225, 29, 72, 255),
+        spark_color=(251, 113, 133, 255), eye_color=(255, 255, 255, 255),
+    ),
+}
+
+
+def all_styles() -> List[FormStyle]:
+    """Formes de base suivies de leurs variantes « _alt »."""
+    styles: List[FormStyle] = list(HAYATO_FORMS)
+    for style in HAYATO_FORMS:
+        overrides = ALT_PALETTES.get(style.form_id)
+        if overrides:
+            styles.append(dataclasses.replace(style, form_id=f"{style.form_id}_alt", **overrides))
+    return styles
 
 
 def _deg_vec(deg: float, length: float) -> Tuple[float, float]:
@@ -1294,7 +1336,7 @@ def generate_fighter_sheets() -> Dict[str, Image.Image]:
     sheet_h: int = len(ANIMATIONS) * FRAME_H
 
     sheets: Dict[str, Image.Image] = {}
-    for style in HAYATO_FORMS:
+    for style in all_styles():
         sheet: Image.Image = Image.new("RGBA", (sheet_w, sheet_h), (0, 0, 0, 0))
         anim_meta: Dict[str, Dict[str, object]] = {}
 
@@ -1460,7 +1502,7 @@ def generate_fx() -> None:
 
 def generate_portraits() -> None:
     PORTRAITS_DIR.mkdir(parents=True, exist_ok=True)
-    for style in HAYATO_FORMS:
+    for style in all_styles():
         c: PixelCanvas = PixelCanvas(48, 48)
         # Shoulders & bust
         c.draw_limb(24.0, 44.0, 24.0, 31.0, 11.5, style.tunic, style.tunic_shadow)
@@ -1549,11 +1591,11 @@ def main() -> None:
     sheets: Dict[str, Image.Image] = generate_fighter_sheets()
     generate_fx()
     generate_portraits()
-    generate_preview_sheet(sheets)
+    generate_preview_sheet({k: v for k, v in sheets.items() if not k.endswith("_alt")})
     generate_font.main()
     print(
         f"Generated {len(sheets)} fighter sheets, 5 FX sheets, "
-        f"{len(HAYATO_FORMS)} portraits, pixel font, and preview sheet."
+        f"{len(all_styles())} portraits, pixel font, and preview sheet."
     )
 
 

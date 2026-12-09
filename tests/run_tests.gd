@@ -1,6 +1,6 @@
 extends SceneTree
 ## Suite de tests headless (Étape 0 + Étape 1a).
-## Exécution : godot4 --headless --path . -s tests/run_tests.gd
+## Exécution : godot4 --headless --fixed-fps 60 --path . -s tests/run_tests.gd
 
 const GAME_STATE_SCRIPT: GDScript = preload("res://scripts/autoload/GameState.gd")
 const LOCALE_MANAGER_SCRIPT: GDScript = preload("res://scripts/autoload/LocaleManager.gd")
@@ -10,6 +10,7 @@ const COMBAT_TESTS_SCRIPT: GDScript = preload("res://tests/test_combat.gd")
 const HAYATO_TESTS_SCRIPT: GDScript = preload("res://tests/test_hayato.gd")
 const VISUAL_TESTS_SCRIPT: GDScript = preload("res://tests/test_visuals.gd")
 const ARENA_HUD_TESTS_SCRIPT: GDScript = preload("res://tests/test_arena_hud.gd")
+const FLOW_TESTS_SCRIPT: GDScript = preload("res://tests/test_flow.gd")
 
 const TEMP_SAVE_PATH: String = "user://test_gamestate_tmp.json"
 
@@ -44,6 +45,10 @@ func _run_all_tests() -> void:
 	print("=== Shinobi Warriors: Dual Era — Tests Étape 1c-2 (Arène & HUD) ===")
 	var arena_hud_tests: RefCounted = ARENA_HUD_TESTS_SCRIPT.new(self, Callable(self, "_assert"))
 	await arena_hud_tests.run_all()
+
+	print("=== Shinobi Warriors: Dual Era — Tests Étape 1d (IA, déroulé du match) ===")
+	var flow_tests: RefCounted = FLOW_TESTS_SCRIPT.new(self, Callable(self, "_assert"))
+	await flow_tests.run_all()
 
 	print("=== Résumé : %d réussi(s), %d échoué(s) ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

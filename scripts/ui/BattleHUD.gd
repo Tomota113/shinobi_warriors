@@ -8,6 +8,8 @@ extends CanvasLayer
 @onready var pause_button: Control = $Root/PauseButton
 @onready var announcer: Announcer = $Root/Announcer
 
+signal pause_requested()
+
 var _fighters: Array[Fighter] = [null, null]
 var _pause_redraw_connected: bool = false
 
@@ -20,6 +22,8 @@ func _ready() -> void:
 	layer = 1
 	if pause_button != null and not _pause_redraw_connected:
 		pause_button.draw.connect(_draw_pause_button)
+		pause_button.mouse_filter = Control.MOUSE_FILTER_STOP
+		pause_button.gui_input.connect(_on_pause_button_input)
 		_pause_redraw_connected = true
 		pause_button.queue_redraw()
 	var locale_mgr: Node = get_node_or_null("/root/LocaleManager")
@@ -69,11 +73,21 @@ func announce_winner(winner_slot: int, queued: bool = false) -> void:
 		announcer.announce_winner(winner_slot, queued)
 
 
-func on_ko(winner_slot: int) -> void:
+func on_ko(winner_slot: int, winner_is_cpu: bool = false) -> void:
 	if announcer == null:
 		return
 	announcer.announce_ko()
-	announcer.announce_winner(winner_slot, true)
+	if winner_is_cpu:
+		announcer.announce_key("ANNOUNCE_CPU_WINS", 2.4, Announcer.COLOR_GOLD_ACCENT, true)
+	else:
+		announcer.announce_winner(winner_slot, true)
+
+
+func _on_pause_button_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			pause_requested.emit()
 
 
 func _on_fighter_form_changed(_new_index: int, fighter: Fighter) -> void:

@@ -8,7 +8,21 @@ const DEFAULT_ARENA_SCENE: PackedScene = preload("res://scenes/arenas/KazaDake.t
 const FX_HIT_SPARK_PATH: String = "res://assets/sprites/fx/hit_spark.png"
 const FX_TRANSFORM_WAVE_PATH: String = "res://assets/sprites/fx/transform_wave.png"
 
+const AI_PROFILE_DIR: String = "res://data/ai"
+const INTRO_READY_TICK: int = 1
+const INTRO_FIGHT_TICK: int = 60
+const INTRO_TICKS: int = 96
+const KO_SLOWMO_SCALE: float = 0.3
+const KO_SLOWMO_SECONDS: float = 1.0
+const RESULTS_DELAY_SECONDS: float = 2.2
+const RYO_WIN: int = 100
+const RYO_LOSE: int = 25
+
+enum Phase { INTRO, FIGHT, KO, RESULTS }
+
 @export var arena_scene: PackedScene = DEFAULT_ARENA_SCENE
+## Joue l'intro « PRÊT ? / COMBATTEZ ! » (pendant laquelle les joueurs et l'IA ne contrôlent rien).
+@export var play_intro: bool = true
 
 @onready var arena_container: Node2D = $ArenaContainer
 @onready var fighter_p1: Fighter = $FighterP1
@@ -21,14 +35,25 @@ const FX_TRANSFORM_WAVE_PATH: String = "res://assets/sprites/fx/transform_wave.p
 @onready var result_label: Label = $HUD/ResultLabel
 
 var arena: Arena = null
+var phase: Phase = Phase.INTRO
+var ai_controllers: Array[AIController] = [null, null]
 var _dummy_inputs: Array[FighterInput] = []
 var _custom_inputs: Array[bool] = [false, false]
-var _input_router: Node = null
+var _intro_tick: int = 0
+var _paused_for_disconnect: int = -1
+var _pause_menu: PixelMenu
+var _results_menu: PixelMenu
+var _menu_layer: CanvasLayer
+# Autoloads lus par chemin : les scripts lancés avec `-s` (tests) ne voient pas leurs noms globaux.
+var _router: Node
+var _game_state: Node
 
 
 func _ready() -> void:
 	process_physics_priority = -50
-	_input_router = get_node_or_null("/root/InputRouter")
+	Engine.time_scale = 1.0
+	_router = get_node("/root/InputRouter")
+	_game_state = get_node("/root/GameState")
 	_dummy_inputs = [FighterInput.new(), FighterInput.new()]
 
 	_setup_arena()
@@ -57,9 +82,20 @@ func _ready() -> void:
 	if not fighter_p2.transform_shockwave_triggered.is_connected(_on_transform_shockwave):
 		fighter_p2.transform_shockwave_triggered.connect(_on_transform_shockwave.bind(fighter_p2))
 
+	# Combat miroir : J2 prend la palette alternative (et le portrait assorti).
+	if _same_character(fighter_p1, fighter_p2) and fighter_p2.get_visual() != null:
+		fighter_p2.get_visual().palette_index = 1
+
 	camera.targets = [fighter_p1, fighter_p2]
 	if battle_hud != null:
 		battle_hud.bind_fighters(fighter_p1, fighter_p2)
+		battle_hud.pause_requested.connect(request_pause)
+
+	_setup_ai()
+	_build_menus()
+	_router.device_disconnected.connect(_on_device_disconnected)
+	_router.device_reconnected.connect(_on_device_reconnected)
+	phase = Phase.INTRO if play_intro else Phase.FIGHT
 
 	result_label.visible = false
 	p1_label.visible = DEBUG_OVERLAY
@@ -87,19 +123,165 @@ func _setup_arena() -> void:
 		camera.set_bounds(Rect2(0.0, -900.0, 1280.0, 1260.0))
 
 
+func _exit_tree() -> void:
+	Engine.time_scale = 1.0
+	if get_tree() != null:
+		get_tree().paused = false
+
+
 func _physics_process(_delta: float) -> void:
+	if phase == Phase.INTRO:
+		_update_intro()
 	_sync_slot_input(0, fighter_p1)
 	_sync_slot_input(1, fighter_p2)
 	if DEBUG_OVERLAY:
 		_update_labels()
 
 
-func _input(event: InputEvent) -> void:
+func _update_intro() -> void:
+	_intro_tick += 1
+	if battle_hud != null:
+		if _intro_tick == INTRO_READY_TICK:
+			battle_hud.announce_ready()
+		elif _intro_tick == INTRO_FIGHT_TICK:
+			battle_hud.announce_fight()
+	if _intro_tick >= INTRO_TICKS:
+		phase = Phase.FIGHT
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase != Phase.FIGHT and phase != Phase.INTRO:
+		return
+	var wants_pause: bool = false
 	if event is InputEventKey:
 		var key_event: InputEventKey = event as InputEventKey
-		if key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_ESCAPE:
-			if ResourceLoader.exists(MAIN_SCENE_PATH):
-				get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+		wants_pause = key_event.pressed and not key_event.echo and key_event.physical_keycode == KEY_ESCAPE
+	elif event is InputEventJoypadButton:
+		var jb: InputEventJoypadButton = event as InputEventJoypadButton
+		wants_pause = jb.pressed and jb.button_index == JOY_BUTTON_START
+	if wants_pause:
+		get_viewport().set_input_as_handled()
+		request_pause()
+
+
+# --- Pause ---------------------------------------------------------------------
+
+func is_paused() -> bool:
+	return get_tree().paused
+
+
+func request_pause(subtitle: String = "") -> void:
+	if phase == Phase.KO or phase == Phase.RESULTS or get_tree().paused:
+		return
+	_pause_menu.subtitle = subtitle
+	_pause_menu.selected = 0
+	_pause_menu.visible = true
+	_pause_menu.queue_redraw()
+	get_tree().paused = true
+
+
+func resume() -> void:
+	_pause_menu.visible = false
+	_paused_for_disconnect = -1
+	get_tree().paused = false
+	# Les boutons utilisés dans le menu ne doivent pas déclencher d'action en reprenant.
+	for slot: int in range(2):
+		(_router.get_input(slot) as FighterInput).reset()
+
+
+func restart_match() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	get_tree().reload_current_scene()
+
+
+func go_to_main_menu() -> void:
+	get_tree().paused = false
+	Engine.time_scale = 1.0
+	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
+
+
+func _on_device_disconnected(slot: int) -> void:
+	if ai_controllers[slot] != null or phase != Phase.FIGHT and phase != Phase.INTRO:
+		return
+	if not get_tree().paused:
+		request_pause(tr("PAUSE_DISCONNECTED_FMT") % (slot + 1))
+		_paused_for_disconnect = slot
+
+
+func _on_device_reconnected(slot: int) -> void:
+	if get_tree().paused and _paused_for_disconnect == slot:
+		resume()
+
+
+func _on_menu_activated(item_id: StringName) -> void:
+	match item_id:
+		&"resume":
+			resume()
+		&"restart", &"rematch":
+			restart_match()
+		&"main":
+			go_to_main_menu()
+
+
+func _build_menus() -> void:
+	_menu_layer = CanvasLayer.new()
+	_menu_layer.layer = 5
+	_menu_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_menu_layer)
+
+	_pause_menu = _make_menu("HUD_PAUSE", [
+		{"id": &"resume", "label": "MENU_RESUME"},
+		{"id": &"restart", "label": "MENU_RESTART"},
+		{"id": &"main", "label": "MENU_MAIN"},
+	])
+	_results_menu = _make_menu("RESULTS_TITLE", [
+		{"id": &"rematch", "label": "MENU_REMATCH"},
+		{"id": &"main", "label": "MENU_MAIN"},
+	])
+
+
+func _make_menu(title_key: String, items: Array[Dictionary]) -> PixelMenu:
+	var menu: PixelMenu = PixelMenu.new()
+	menu.title = title_key
+	menu.custom_minimum_size = Vector2(220.0, 0.0)
+	_menu_layer.add_child(menu)
+	menu.set_items(items)
+	menu.position = Vector2((640.0 - menu.size.x) * 0.5, 150.0)
+	menu.visible = false
+	menu.activated.connect(_on_menu_activated)
+	return menu
+
+
+# --- IA ------------------------------------------------------------------------
+
+func _setup_ai() -> void:
+	var fighters: Array[Fighter] = [fighter_p1, fighter_p2]
+	for slot: int in range(2):
+		if not bool(_game_state.match_ai_slots[slot]) or _custom_inputs[slot]:
+			continue
+		var profile_path: String = "%s/%s.tres" % [AI_PROFILE_DIR, String(_game_state.difficulty)]
+		var profile: AIProfile = load(profile_path) as AIProfile if ResourceLoader.exists(profile_path) else AIProfile.new()
+		var ai: AIController = AIController.new()
+		ai.setup(fighters[slot], profile, combat_world, Time.get_ticks_usec() + slot)
+		ai_controllers[slot] = ai
+
+
+## Branche une IA sur un slot (utilisé par les tests ; graine fixe pour la reproductibilité).
+func set_ai(slot: int, profile: AIProfile, seed_value: int) -> AIController:
+	var ai: AIController = AIController.new()
+	ai.setup(fighter_p1 if slot == 0 else fighter_p2, profile, combat_world, seed_value)
+	ai_controllers[slot] = ai
+	_custom_inputs[slot] = false
+	return ai
+
+
+func is_slot_cpu(slot: int) -> bool:
+	return ai_controllers[slot] != null
+
+
+func _same_character(a: Fighter, b: Fighter) -> bool:
+	return a.fighter_data != null and b.fighter_data != null and a.fighter_data.id == b.fighter_data.id
 
 
 func set_fighter_input(slot: int, custom_input: FighterInput) -> void:
@@ -113,11 +295,14 @@ func set_fighter_input(slot: int, custom_input: FighterInput) -> void:
 func _sync_slot_input(slot: int, fighter: Fighter) -> void:
 	if _custom_inputs[slot]:
 		return
-	if _input_router != null:
-		var device: String = String(_input_router.call("get_device", slot))
-		if not device.is_empty():
-			fighter.input = _input_router.call("get_input", slot) as FighterInput
+	if phase == Phase.FIGHT:
+		if ai_controllers[slot] != null:
+			fighter.input = ai_controllers[slot].update()
 			return
+		if not String(_router.get_device(slot)).is_empty():
+			fighter.input = _router.get_input(slot) as FighterInput
+			return
+	# Intro, KO, mannequin : aucune commande.
 	var dummy: FighterInput = _dummy_inputs[slot]
 	dummy.begin_tick()
 	fighter.input = dummy
@@ -164,11 +349,49 @@ func _on_form_changed(_new_index: int) -> void:
 
 
 func _on_fighter_ko(loser: Fighter, _winner: Fighter) -> void:
+	if phase == Phase.KO or phase == Phase.RESULTS:
+		return
+	phase = Phase.KO
 	var winner_slot: int = 1 if loser == fighter_p1 else 0
 	if battle_hud != null:
-		battle_hud.on_ko(winner_slot)
-	result_label.text = tr("HUD_ESC_RETURN")
+		battle_hud.on_ko(winner_slot, is_slot_cpu(winner_slot))
+	result_label.text = ""
 	result_label.visible = true
+	_credit_ryo(winner_slot)
+
+	# Ralenti du K.O., puis écran de résultats (minuteries insensibles au ralenti).
+	Engine.time_scale = KO_SLOWMO_SCALE
+	var tree: SceneTree = get_tree()
+	await tree.create_timer(KO_SLOWMO_SECONDS, true, false, true).timeout
+	Engine.time_scale = 1.0
+	await tree.create_timer(RESULTS_DELAY_SECONDS, true, false, true).timeout
+	if is_inside_tree():
+		show_results()
+
+
+func show_results() -> void:
+	phase = Phase.RESULTS
+	_results_menu.selected = 0
+	_results_menu.visible = true
+	_results_menu.queue_redraw()
+
+
+## +100 Ryō au gagnant humain, +25 au perdant humain (pas pour l'IA ni le mannequin).
+func _credit_ryo(winner_slot: int) -> void:
+	var lines: PackedStringArray = PackedStringArray()
+	var gained: int = 0
+	for slot: int in range(2):
+		# Seuls les joueurs humains branchés via InputRouter gagnent des Ryō (pas l'IA, ni les tests).
+		if is_slot_cpu(slot) or String(_router.get_device(slot)).is_empty():
+			continue
+		var amount: int = RYO_WIN if slot == winner_slot else RYO_LOSE
+		gained += amount
+		lines.append(tr("RYO_GAIN_FMT") % [tr("SLOT_P1" if slot == 0 else "SLOT_P2"), amount])
+	if gained > 0:
+		_game_state.ryo += gained
+		_game_state.save_data()
+	if _results_menu != null:
+		_results_menu.subtitle = "   ".join(lines)
 
 
 func _update_labels() -> void:

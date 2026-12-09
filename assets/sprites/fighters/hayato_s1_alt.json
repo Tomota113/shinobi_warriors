@@ -1,0 +1,144 @@
+{
+  "frame_size": [
+    64,
+    64
+  ],
+  "anchor": [
+    32,
+    60
+  ],
+  "animations": {
+    "idle": {
+      "row": 0,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "row": 1,
+      "frames": 6,
+      "fps": 12,
+      "loop": true
+    },
+    "jump": {
+      "row": 2,
+      "frames": 2,
+      "fps": 10,
+      "loop": false
+    },
+    "fall": {
+      "row": 3,
+      "frames": 2,
+      "fps": 10,
+      "loop": true
+    },
+    "dash": {
+      "row": 4,
+      "frames": 3,
+      "fps": 14,
+      "loop": false
+    },
+    "jab": {
+      "row": 5,
+      "frames": 3,
+      "fps": 16,
+      "loop": false
+    },
+    "jab2": {
+      "row": 6,
+      "frames": 3,
+      "fps": 16,
+      "loop": false
+    },
+    "kick": {
+      "row": 7,
+      "frames": 3,
+      "fps": 15,
+      "loop": false
+    },
+    "finisher": {
+      "row": 8,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+    },
+    "smash": {
+      "row": 9,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+    },
+    "air_attack": {
+      "row": 10,
+      "frames": 3,
+      "fps": 15,
+      "loop": false
+    },
+    "dash_attack": {
+      "row": 11,
+      "frames": 3,
+      "fps": 15,
+      "loop": false
+    },
+    "throw": {
+      "row": 12,
+      "frames": 3,
+      "fps": 14,
+      "loop": false
+    },
+    "sp": {
+      "row": 13,
+      "frames": 4,
+      "fps": 14,
+      "loop": false
+    },
+    "guard": {
+      "row": 14,
+      "frames": 1,
+      "fps": 8,
+      "loop": false
+    },
+    "hitstun": {
+      "row": 15,
+      "frames": 2,
+      "fps": 12,
+      "loop": false
+    },
+    "launched": {
+      "row": 16,
+      "frames": 2,
+      "fps": 10,
+      "loop": true
+    },
+    "ko": {
+      "row": 17,
+      "frames": 2,
+      "fps": 6,
+      "loop": false
+    },
+    "charge": {
+      "row": 18,
+      "frames": 4,
+      "fps": 12,
+      "loop": true
+    },
+    "transform": {
+      "row": 19,
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "levitate": {
+      "row": 20,
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "kawarimi": {
+      "row": 21,
+      "frames": 2,
+      "fps": 14,
+      "loop": false
+    }
+  }
+}
