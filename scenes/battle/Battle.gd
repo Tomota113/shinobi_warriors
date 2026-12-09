@@ -30,12 +30,17 @@ func _ready() -> void:
 	_sync_slot_input(0, fighter_p1)
 	_sync_slot_input(1, fighter_p2)
 
+	combat_world.projectile_parent = self
 	combat_world.register_fighter(fighter_p1)
 	combat_world.register_fighter(fighter_p2)
 	if not combat_world.hit_landed.is_connected(_on_hit_landed):
 		combat_world.hit_landed.connect(_on_hit_landed)
 	if not combat_world.fighter_ko.is_connected(_on_fighter_ko):
 		combat_world.fighter_ko.connect(_on_fighter_ko)
+	if not fighter_p1.form_changed.is_connected(_on_form_changed):
+		fighter_p1.form_changed.connect(_on_form_changed)
+	if not fighter_p2.form_changed.is_connected(_on_form_changed):
+		fighter_p2.form_changed.connect(_on_form_changed)
 
 	camera.targets = [fighter_p1, fighter_p2]
 	result_label.visible = false
@@ -86,6 +91,10 @@ func _on_hit_landed(_attacker: Fighter, _defender: Fighter, move: MoveData, bloc
 		camera.shake(4.0, 5)
 
 
+func _on_form_changed(_new_index: int) -> void:
+	camera.shake(7.0, 8)
+
+
 func _on_fighter_ko(loser: Fighter, _winner: Fighter) -> void:
 	var winner_text: String = "J2 gagne" if loser == fighter_p1 else "J1 gagne"
 	result_label.text = "%s\n[Échap : retour]" % winner_text
@@ -101,12 +110,16 @@ func _format_fighter_status(tag: String, fighter: Fighter) -> String:
 	var form: FormData = fighter.current_form()
 	var max_hp: int = form.max_health if form != null else 1000
 	var max_ch: int = form.max_chakra if form != null else 100
-	return "%s (%s)\nPV: %d/%d | Chakra: %d/%d\nÉtat: %s" % [
+	var form_name: String = tr(form.display_name_key) if form != null else tr("FIGHTER_HAYATO")
+	var kawarimi_status: String = "CD:%d" % fighter.kawarimi_cooldown_ticks if fighter.kawarimi_cooldown_ticks > 0 else "OK"
+	return "%s (S%d %s)\nPV: %d/%d | Chakra: %d/%d\nÉtat: %s | Kawa: %s" % [
 		tag,
-		tr("FIGHTER_HAYATO"),
+		fighter.form_index + 1,
+		form_name,
 		fighter.health,
 		max_hp,
 		fighter.chakra,
 		max_ch,
 		String(fighter.current_state_name()),
+		kawarimi_status,
 	]

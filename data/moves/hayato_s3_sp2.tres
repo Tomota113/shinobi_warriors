@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/data/MoveData.gd" id="1_movedata"]
+[ext_resource type="Resource" path="res://data/projectiles/hayato_s3_meteore_proj.tres" id="2_proj"]
+
+[resource]
+script = ExtResource("1_movedata")
+id = &"s3_sp2"
+startup = 8
+active = 4
+recovery = 15
+damage = 0
+chakra_cost = 50
+hitstun = 0
+blockstun = 0
+hitstop = 0
+knockback = Vector2(0, 0)
+launches = false
+hitbox = Rect2(0, 0, 0, 0)
+cancel_into = Array[StringName]([])
+move_impulse = Vector2(0, -140)
+spawn_projectile = ExtResource("2_proj")
+spawn_tick = 8
+projectile_count = 3
+projectile_spread_deg = 36.0
+projectile_burst_interval = 0
+multi_hit_interval = 0

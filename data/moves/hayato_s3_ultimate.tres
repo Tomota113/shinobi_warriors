@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/data/MoveData.gd" id="1_movedata"]
+
+[resource]
+script = ExtResource("1_movedata")
+id = &"s3_ultimate"
+startup = 12
+active = 8
+recovery = 20
+damage = 260
+chakra_cost = 100
+hitstun = 36
+blockstun = 18
+hitstop = 10
+knockback = Vector2(360, -280)
+launches = true
+hitbox = Rect2(-70, -90, 140, 110)
+cancel_into = Array[StringName]([])
+move_impulse = Vector2(0, 0)

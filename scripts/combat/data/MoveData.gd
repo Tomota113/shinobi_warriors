@@ -16,6 +16,12 @@ extends Resource
 @export var hitbox: Rect2 = Rect2()
 @export var cancel_into: Array[StringName] = []
 @export var move_impulse: Vector2 = Vector2.ZERO
+@export var spawn_projectile: ProjectileData
+@export var spawn_tick: int = 0
+@export var projectile_count: int = 1
+@export var projectile_spread_deg: float = 0.0
+@export var projectile_burst_interval: int = 0
+@export var multi_hit_interval: int = 0
 
 
 func total_ticks() -> int:

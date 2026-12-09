@@ -4,6 +4,11 @@ extends FighterState
 
 
 func physics_update(delta: float) -> StringName:
+	var fi: FighterInput = fighter.input
+	if fi != null and fi.buffered(&"guard_kawarimi") and fighter.can_kawarimi():
+		fi.consume(&"guard_kawarimi")
+		return &"Kawarimi"
+
 	if fighter.is_on_floor():
 		fighter.velocity.x = move_toward(fighter.velocity.x, 0.0, Fighter.GROUND_FRICTION * delta)
 	else:
@@ -13,5 +18,5 @@ func physics_update(delta: float) -> StringName:
 
 	fighter.stun_ticks -= 1
 	if fighter.stun_ticks <= 0:
-		return &"Idle" if fighter.is_on_floor() else &"Air"
+		return &"Idle" if fighter.is_on_floor() else fighter.air_return_state()
 	return &""

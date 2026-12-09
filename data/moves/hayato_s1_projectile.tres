@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/data/MoveData.gd" id="1_movedata"]
+[ext_resource type="Resource" path="res://data/projectiles/hayato_s1_rafale_proj.tres" id="2_proj"]
+
+[resource]
+script = ExtResource("1_movedata")
+id = &"s1_projectile"
+startup = 4
+active = 2
+recovery = 8
+damage = 0
+chakra_cost = 2
+hitstun = 0
+blockstun = 0
+hitstop = 0
+knockback = Vector2(0, 0)
+launches = false
+hitbox = Rect2(0, 0, 0, 0)
+cancel_into = Array[StringName]([])
+move_impulse = Vector2(0, 0)
+spawn_projectile = ExtResource("2_proj")
+spawn_tick = 4
+projectile_count = 1
+projectile_spread_deg = 0.0
+projectile_burst_interval = 0
+multi_hit_interval = 0

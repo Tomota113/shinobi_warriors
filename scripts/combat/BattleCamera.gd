@@ -46,17 +46,25 @@ func _physics_process(delta: float) -> void:
 		var sum_pos: Vector2 = Vector2.ZERO
 		var min_x: float = active_targets[0].global_position.x
 		var max_x: float = min_x
+		var transforming_fighter: Fighter = null
 		for f: Fighter in active_targets:
 			var center: Vector2 = f.get_center_world()
 			sum_pos += center
 			min_x = minf(min_x, f.global_position.x)
 			max_x = maxf(max_x, f.global_position.x)
+			if f.current_state_name() == &"Transform":
+				transforming_fighter = f
 
 		var midpoint: Vector2 = sum_pos / float(active_targets.size())
-		global_position = global_position.lerp(midpoint, clampf(FOLLOW_SMOOTH * delta, 0.0, 1.0))
-
 		var distance_x: float = max_x - min_x
 		var target_zoom_val: float = clampf(560.0 / maxf(distance_x + 220.0, 1.0), MIN_ZOOM, MAX_ZOOM)
+
+		if transforming_fighter != null:
+			midpoint = midpoint.lerp(transforming_fighter.get_center_world(), 0.65)
+			target_zoom_val = clampf(target_zoom_val + 0.16, MIN_ZOOM, MAX_ZOOM)
+			shake(3.0, 2)
+
+		global_position = global_position.lerp(midpoint, clampf(FOLLOW_SMOOTH * delta, 0.0, 1.0))
 		var smoothed_zoom: float = lerpf(zoom.x, target_zoom_val, clampf(ZOOM_SMOOTH * delta, 0.0, 1.0))
 		zoom = Vector2(smoothed_zoom, smoothed_zoom)
 

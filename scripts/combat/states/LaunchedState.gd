@@ -10,6 +10,11 @@ func enter(_prev: StringName) -> void:
 
 
 func physics_update(delta: float) -> StringName:
+	var fi: FighterInput = fighter.input
+	if fi != null and fi.buffered(&"guard_kawarimi") and fighter.can_kawarimi():
+		fi.consume(&"guard_kawarimi")
+		return &"Kawarimi"
+
 	if _grounded_wakeup_ticks >= 0:
 		fighter.velocity.x = move_toward(fighter.velocity.x, 0.0, Fighter.GROUND_FRICTION * delta)
 		fighter.apply_gravity(delta)
@@ -30,5 +35,5 @@ func physics_update(delta: float) -> StringName:
 
 	fighter.stun_ticks -= 1
 	if fighter.stun_ticks <= 0:
-		return &"Air"
+		return fighter.air_return_state()
 	return &""

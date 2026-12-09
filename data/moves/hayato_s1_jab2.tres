@@ -16,5 +16,5 @@ hitstop = 4
 knockback = Vector2(65, 0)
 launches = false
 hitbox = Rect2(6, -38, 30, 22)
-cancel_into = Array[StringName]([&"kick", &"smash"])
+cancel_into = Array[StringName]([&"kick", &"smash", &"s1_sp1", &"s1_sp2"])
 move_impulse = Vector2(45, 0)

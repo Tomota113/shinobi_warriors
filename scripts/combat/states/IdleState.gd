@@ -13,13 +13,33 @@ func physics_update(delta: float) -> StringName:
 	fighter.update_facing_towards_opponent()
 
 	var fi: FighterInput = fighter.input
+	var form: FormData = fighter.current_form()
 	if fi != null:
+		if fi.buffered(&"awaken_ultimate"):
+			fi.consume(&"awaken_ultimate")
+			var next_awaken: StringName = fighter.try_awaken_or_ultimate()
+			if next_awaken != &"":
+				return next_awaken
+		if fi.buffered(&"jutsu_sp1"):
+			fi.consume(&"jutsu_sp1")
+			if form != null and fighter.try_start_move(form.sp1, -1):
+				return &"Attack"
+		if fi.buffered(&"jutsu_sp2"):
+			fi.consume(&"jutsu_sp2")
+			if form != null and fighter.try_start_move(form.sp2, -1):
+				return &"Attack"
 		if fi.is_pressed(&"guard_kawarimi"):
 			return &"Guard"
+		if fi.is_pressed(&"chakra_charge"):
+			return &"Charge"
 		if fi.buffered(&"chakra_dash"):
 			fi.consume(&"chakra_dash")
 			if fighter.can_dash():
 				return &"Dash"
+		if fi.buffered(&"attack_projectile"):
+			fi.consume(&"attack_projectile")
+			if form != null and fighter.try_start_move(form.projectile, -1):
+				return &"Attack"
 		if fi.buffered(&"attack_melee"):
 			fi.consume(&"attack_melee")
 			if fighter.queue_combo_start():

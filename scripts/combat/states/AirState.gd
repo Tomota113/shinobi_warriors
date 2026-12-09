@@ -9,10 +9,27 @@ func physics_update(delta: float) -> StringName:
 	var speed: float = form.speed if form != null else 230.0
 
 	if fi != null:
+		if fi.buffered(&"awaken_ultimate"):
+			fi.consume(&"awaken_ultimate")
+			var next_awaken: StringName = fighter.try_awaken_or_ultimate()
+			if next_awaken != &"":
+				return next_awaken
+		if fi.buffered(&"jutsu_sp1"):
+			fi.consume(&"jutsu_sp1")
+			if form != null and fighter.try_start_move(form.sp1, -1):
+				return &"Attack"
+		if fi.buffered(&"jutsu_sp2"):
+			fi.consume(&"jutsu_sp2")
+			if form != null and fighter.try_start_move(form.sp2, -1):
+				return &"Attack"
 		if fi.buffered(&"chakra_dash"):
 			fi.consume(&"chakra_dash")
 			if fighter.can_dash():
 				return &"Dash"
+		if fi.buffered(&"attack_projectile"):
+			fi.consume(&"attack_projectile")
+			if form != null and fighter.try_start_move(form.projectile, -1):
+				return &"Attack"
 		if fi.buffered(&"attack_melee"):
 			fi.consume(&"attack_melee")
 			if form != null and form.air_attack != null:
@@ -20,6 +37,9 @@ func physics_update(delta: float) -> StringName:
 				return &"Attack"
 		if fi.buffered(&"jump"):
 			fi.consume(&"jump")
+			if fighter.can_levitate():
+				fighter.velocity.y = 0.0
+				return &"Levitate"
 			if fighter.air_jumps_left > 0:
 				fighter.air_jumps_left -= 1
 				fighter.velocity.y = Fighter.AIR_JUMP_VELOCITY

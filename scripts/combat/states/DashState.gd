@@ -4,9 +4,11 @@ extends FighterState
 
 var _ticks_left: int = 0
 var _dir: Vector2 = Vector2.RIGHT
+var _from_levitate: bool = false
 
 
-func enter(_prev: StringName) -> void:
+func enter(prev: StringName) -> void:
+	_from_levitate = (prev == &"Levitate")
 	fighter.spend_chakra(Fighter.DASH_COST)
 	_ticks_left = Fighter.DASH_TICKS
 
@@ -36,7 +38,11 @@ func physics_update(_delta: float) -> StringName:
 
 	if _ticks_left <= 0:
 		fighter.velocity *= 0.45
-		return &"Idle" if fighter.is_on_floor() else &"Air"
+		if fighter.is_on_floor():
+			return &"Idle"
+		if _from_levitate and fighter.can_levitate():
+			return &"Levitate"
+		return &"Air"
 	return &""
 
 
