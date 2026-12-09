@@ -1,11 +1,12 @@
 extends SceneTree
-## Suite de tests headless pour l'étape 0 (Bootstrap).
+## Suite de tests headless (Étape 0 + Étape 1a).
 ## Exécution : godot4 --headless --path . -s tests/run_tests.gd
 
 const GAME_STATE_SCRIPT: GDScript = preload("res://scripts/autoload/GameState.gd")
 const LOCALE_MANAGER_SCRIPT: GDScript = preload("res://scripts/autoload/LocaleManager.gd")
 const AUDIO_MANAGER_SCRIPT: GDScript = preload("res://scripts/autoload/AudioManager.gd")
 const INPUT_ROUTER_SCRIPT: GDScript = preload("res://scripts/autoload/InputRouter.gd")
+const COMBAT_TESTS_SCRIPT: GDScript = preload("res://tests/test_combat.gd")
 
 const TEMP_SAVE_PATH: String = "user://test_gamestate_tmp.json"
 
@@ -14,12 +15,20 @@ var _failed: int = 0
 
 
 func _initialize() -> void:
+	_run_all_tests.call_deferred()
+
+
+func _run_all_tests() -> void:
 	print("=== Shinobi Warriors: Dual Era — Tests Étape 0 ===")
 	_test_fighter_input_buffer()
 	_test_fighter_input_edges_and_move()
 	_test_input_router()
 	_test_game_state()
 	_test_locale_and_audio_managers()
+
+	print("=== Shinobi Warriors: Dual Era — Tests Étape 1a (Combat) ===")
+	var combat_tests: RefCounted = COMBAT_TESTS_SCRIPT.new(self, Callable(self, "_assert"))
+	await combat_tests.run_all()
 
 	print("=== Résumé : %d réussi(s), %d échoué(s) ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)
@@ -136,17 +145,38 @@ func _test_input_router() -> void:
 	ev_joy.button_index = JOY_BUTTON_A
 	_assert(int(router.call("try_join", ev_joy)) == -1, "try_join refusé quand J1 et J2 sont occupés")
 
-	# Déconnexion à chaud d'une manette + signal device_disconnected
+	# Déconnexion à chaud d'une manette : slot réservé, signal device_disconnected, puis reconnexion
 	router.call("unassign", 1)
 	_assert(int(router.call("try_join", ev_joy)) == 1, "try_join(joypad:0) assigne le slot 1 libre")
 
 	var disconnected_slots: Array[int] = []
+	var reconnected_slots: Array[int] = []
 	router.connect("device_disconnected", func(slot: int) -> void:
 		disconnected_slots.append(slot)
 	)
+	router.connect("device_reconnected", func(slot: int) -> void:
+		reconnected_slots.append(slot)
+	)
 	router.call("_on_joy_connection_changed", 0, false)
 	_assert(disconnected_slots == [1], "device_disconnected(1) émis à la déconnexion de joypad:0")
-	_assert(router.call("get_device", 1) == "", "slot 1 libéré après déconnexion manette")
+	_assert(router.call("get_device", 1) == "joypad:0", "slot 1 reste réservé à joypad:0 après déconnexion")
+	_assert(bool(router.call("is_slot_disconnected", 1)), "slot 1 marqué déconnecté")
+	_assert(int(router.call("try_join", ev_right)) == -1, "slot réservé non réattribué à un autre périphérique")
+
+	var slot1_fi: FighterInput = router.call("get_input", 1) as FighterInput
+	slot1_fi.begin_tick()
+	slot1_fi.set_action(&"attack_melee", true)
+	slot1_fi.set_move(Vector2.RIGHT)
+	router.call("poll_slot", 1)
+	_assert(
+		not slot1_fi.is_pressed(&"attack_melee") and slot1_fi.move == Vector2.ZERO,
+		"FighterInput du slot déconnecté reste vide à chaque tick"
+	)
+
+	router.call("_on_joy_connection_changed", 0, true)
+	_assert(reconnected_slots == [1], "device_reconnected(1) émis à la reconnexion de joypad:0")
+	_assert(not bool(router.call("is_slot_disconnected", 1)), "slot 1 réactivé après reconnexion")
+	_assert(router.call("get_device", 1) == "joypad:0", "slot 1 toujours associé à joypad:0")
 
 	router.free()
 

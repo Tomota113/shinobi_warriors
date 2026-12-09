@@ -11,3 +11,5 @@ JOIN_PROMPT,"Appuie sur un bouton pour rejoindre (J1 / J2)","Press a button to j
 JOIN_WAITING,"En attente...","Waiting..."
 SLOT_P1,"J1","P1"
 SLOT_P2,"J2","P2"
+FIGHTER_HAYATO,"Hayato Kazama","Hayato Kazama"
+FORM_HAYATO_S1,"Shinobi des Bourrasques","Gale Shinobi"

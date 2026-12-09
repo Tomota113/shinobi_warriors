@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="MoveData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/data/MoveData.gd" id="1_movedata"]
+
+[resource]
+script = ExtResource("1_movedata")
+id = &"dash_attack"
+startup = 4
+active = 4
+recovery = 11
+damage = 65
+chakra_cost = 0
+hitstun = 18
+blockstun = 10
+hitstop = 6
+knockback = Vector2(180, -90)
+launches = false
+hitbox = Rect2(6, -38, 36, 26)
+cancel_into = Array[StringName]([&"smash"])
+move_impulse = Vector2(120, 0)

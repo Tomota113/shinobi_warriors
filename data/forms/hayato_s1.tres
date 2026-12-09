@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FormData" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://scripts/combat/data/FormData.gd" id="1_formdata"]
+[ext_resource type="Script" path="res://scripts/combat/data/MoveData.gd" id="2_movedata"]
+[ext_resource type="Resource" path="res://data/moves/hayato_s1_jab1.tres" id="3_jab1"]
+[ext_resource type="Resource" path="res://data/moves/hayato_s1_jab2.tres" id="4_jab2"]
+[ext_resource type="Resource" path="res://data/moves/hayato_s1_kick.tres" id="5_kick"]
+[ext_resource type="Resource" path="res://data/moves/hayato_s1_finisher.tres" id="6_finisher"]
+[ext_resource type="Resource" path="res://data/moves/hayato_s1_smash.tres" id="7_smash"]
+[ext_resource type="Resource" path="res://data/moves/hayato_s1_air.tres" id="8_air"]
+[ext_resource type="Resource" path="res://data/moves/hayato_s1_dash.tres" id="9_dash"]
+
+[resource]
+script = ExtResource("1_formdata")
+id = &"hayato_s1"
+display_name_key = "FORM_HAYATO_S1"
+max_health = 1000
+max_chakra = 100
+attack_mult = 1.0
+speed = 230.0
+air_jumps = 1
+can_levitate = false
+aura_color = Color(0.25, 0.82, 1, 1)
+body_color = Color(0.22, 0.56, 0.96, 1)
+combo = Array[ExtResource("2_movedata")]([ExtResource("3_jab1"), ExtResource("4_jab2"), ExtResource("5_kick"), ExtResource("6_finisher")])
+smash = ExtResource("7_smash")
+air_attack = ExtResource("8_air")
+dash_attack = ExtResource("9_dash")

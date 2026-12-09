@@ -38,6 +38,7 @@ extends Node
 ##   tag_swap            : JOY_BUTTON_BACK (Select / Share)
 
 signal device_disconnected(slot: int)
+signal device_reconnected(slot: int)
 signal slot_assigned(slot: int, device: String)
 signal slot_unassigned(slot: int)
 
@@ -106,6 +107,7 @@ const JOY_BUTTON_ACTIONS: Dictionary = {
 }
 
 var _slot_devices: Array[String] = []
+var _slot_disconnected: Array[bool] = []
 var _inputs: Array[FighterInput] = []
 var _touch_move: Vector2 = Vector2.ZERO
 var _touch_actions: Dictionary = {}
@@ -115,9 +117,11 @@ var _kb_right_keys: PackedInt32Array = PackedInt32Array()
 
 func _init() -> void:
 	_slot_devices.resize(SLOT_COUNT)
+	_slot_disconnected.resize(SLOT_COUNT)
 	_inputs.resize(SLOT_COUNT)
 	for i: int in range(SLOT_COUNT):
 		_slot_devices[i] = ""
+		_slot_disconnected[i] = false
 		_inputs[i] = FighterInput.new()
 	for action: StringName in FighterInput.ACTIONS:
 		_touch_actions[action] = false
@@ -126,6 +130,7 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	process_physics_priority = -100
 	if not Input.joy_connection_changed.is_connected(_on_joy_connection_changed):
 		Input.joy_connection_changed.connect(_on_joy_connection_changed)
 
@@ -144,7 +149,7 @@ func poll_slot(slot: int) -> void:
 	input.begin_tick()
 
 	var device: String = _slot_devices[slot]
-	if device.is_empty():
+	if device.is_empty() or _slot_disconnected[slot]:
 		return
 
 	if device == DEVICE_KB_LEFT:
@@ -173,6 +178,7 @@ func assign(slot: int, device: String) -> bool:
 		unassign(existing_slot)
 
 	_slot_devices[slot] = device
+	_slot_disconnected[slot] = false
 	_inputs[slot].reset()
 	slot_assigned.emit(slot, device)
 	return true
@@ -184,9 +190,16 @@ func unassign(slot: int) -> void:
 		return
 	var had_device: bool = not _slot_devices[slot].is_empty()
 	_slot_devices[slot] = ""
+	_slot_disconnected[slot] = false
 	_inputs[slot].reset()
 	if had_device:
 		slot_unassigned.emit(slot)
+
+
+func is_slot_disconnected(slot: int) -> bool:
+	if not _is_valid_slot(slot):
+		return false
+	return _slot_disconnected[slot]
 
 
 func get_device(slot: int) -> String:
@@ -235,13 +248,20 @@ func set_touch_action(action: StringName, pressed: bool) -> void:
 
 
 func _on_joy_connection_changed(device_id: int, connected: bool) -> void:
-	if connected:
-		return
 	var device: String = "%s%d" % [DEVICE_JOYPAD_PREFIX, device_id]
 	var slot: int = find_slot_for_device(device)
-	if slot != -1:
-		unassign(slot)
-		device_disconnected.emit(slot)
+	if slot == -1:
+		return
+	if connected:
+		if _slot_disconnected[slot]:
+			_slot_disconnected[slot] = false
+			_inputs[slot].reset()
+			device_reconnected.emit(slot)
+	else:
+		if not _slot_disconnected[slot]:
+			_slot_disconnected[slot] = true
+			_inputs[slot].reset()
+			device_disconnected.emit(slot)
 
 
 func _poll_keyboard(input: FighterInput, move_map: Dictionary, action_map: Dictionary) -> void:

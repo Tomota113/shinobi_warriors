@@ -1,0 +1,132 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://scenes/battle/Battle.gd" id="1_battle"]
+[ext_resource type="Script" path="res://scripts/combat/Fighter.gd" id="2_fighter"]
+[ext_resource type="Resource" path="res://data/fighters/hayato.tres" id="3_hayato"]
+[ext_resource type="Script" path="res://scripts/combat/CombatWorld.gd" id="4_world"]
+[ext_resource type="Script" path="res://scripts/combat/BattleCamera.gd" id="5_camera"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 1000)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ceiling"]
+size = Vector2(1360, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_fighter"]
+size = Vector2(20, 44)
+
+[node name="Battle" type="Node2D"]
+script = ExtResource("1_battle")
+
+[node name="Background" type="ColorRect" parent="."]
+offset_left = -200.0
+offset_top = -700.0
+offset_right = 1480.0
+offset_bottom = 500.0
+color = Color(0.09, 0.11, 0.16, 1)
+
+[node name="FloorVisual" type="ColorRect" parent="."]
+offset_top = 300.0
+offset_right = 1280.0
+offset_bottom = 380.0
+color = Color(0.22, 0.25, 0.32, 1)
+
+[node name="ArenaBounds" type="Node2D" parent="."]
+
+[node name="Floor" type="StaticBody2D" parent="ArenaBounds"]
+position = Vector2(640, 340)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaBounds/Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="LeftWall" type="StaticBody2D" parent="ArenaBounds"]
+position = Vector2(-20, -160)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaBounds/LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="ArenaBounds"]
+position = Vector2(1300, -160)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaBounds/RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ceiling" type="StaticBody2D" parent="ArenaBounds"]
+position = Vector2(640, -620)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ArenaBounds/Ceiling"]
+shape = SubResource("RectangleShape2D_ceiling")
+
+[node name="FighterP1" type="CharacterBody2D" parent="."]
+position = Vector2(540, 300)
+script = ExtResource("2_fighter")
+fighter_data = ExtResource("3_hayato")
+team = 0
+facing = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FighterP1"]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_fighter")
+
+[node name="FighterP2" type="CharacterBody2D" parent="."]
+position = Vector2(740, 300)
+script = ExtResource("2_fighter")
+fighter_data = ExtResource("3_hayato")
+team = 1
+body_color_override = Color(0.95, 0.48, 0.18, 1)
+facing = -1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="FighterP2"]
+position = Vector2(0, -22)
+shape = SubResource("RectangleShape2D_fighter")
+
+[node name="CombatWorld" type="Node" parent="."]
+script = ExtResource("4_world")
+
+[node name="BattleCamera" type="Camera2D" parent="."]
+position = Vector2(640, 260)
+script = ExtResource("5_camera")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="P1Label" type="Label" parent="HUD"]
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 280.0
+offset_bottom = 68.0
+theme_override_font_sizes/font_size = 11
+text = "J1"
+
+[node name="P2Label" type="Label" parent="HUD"]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -280.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 68.0
+grow_horizontal = 0
+theme_override_font_sizes/font_size = 11
+text = "J2"
+horizontal_alignment = 2
+
+[node name="ResultLabel" type="Label" parent="HUD"]
+visible = false
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -32.0
+offset_right = 160.0
+offset_bottom = 32.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/font_size = 18
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
