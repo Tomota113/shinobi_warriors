@@ -164,6 +164,9 @@ func _test_ryo_only_for_router_humans() -> void:
 	battle.set_ai(1, EASY, 1)
 	battle._credit_ryo(0)
 	_assert(int(gs.ryo) == before + BattleScene.RYO_WIN, "Ryō : +100 au gagnant humain, rien pour l'IA")
+	var results: PixelMenu = battle._results_menu
+	var no_subtitle_h: float = PixelMenu.PAD * 2.0 + PixelMenu.ROW_H * 3.0
+	_assert(results.size.y > no_subtitle_h, "Résultats : la ligne des Ryō agrandit le cadre (aucune option ne déborde)")
 	await _cleanup(battle)
 
 	# Deux humains : +100 au gagnant et +25 au perdant.

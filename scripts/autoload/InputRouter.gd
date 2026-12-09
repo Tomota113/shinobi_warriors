@@ -244,6 +244,13 @@ func set_touch_move(v: Vector2) -> void:
 	_touch_move = v.limit_length(1.0)
 
 
+## Relâche tout le tactile (joystick et boutons).
+func clear_touch() -> void:
+	_touch_move = Vector2.ZERO
+	for action: StringName in _touch_actions.keys():
+		_touch_actions[action] = false
+
+
 func set_touch_action(action: StringName, pressed: bool) -> void:
 	if _touch_actions.has(action):
 		_touch_actions[action] = pressed

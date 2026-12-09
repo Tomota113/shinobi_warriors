@@ -11,6 +11,7 @@ const HAYATO_TESTS_SCRIPT: GDScript = preload("res://tests/test_hayato.gd")
 const VISUAL_TESTS_SCRIPT: GDScript = preload("res://tests/test_visuals.gd")
 const ARENA_HUD_TESTS_SCRIPT: GDScript = preload("res://tests/test_arena_hud.gd")
 const FLOW_TESTS_SCRIPT: GDScript = preload("res://tests/test_flow.gd")
+const TOUCH_TESTS_SCRIPT: GDScript = preload("res://tests/test_touch.gd")
 
 const TEMP_SAVE_PATH: String = "user://test_gamestate_tmp.json"
 
@@ -49,6 +50,10 @@ func _run_all_tests() -> void:
 	print("=== Shinobi Warriors: Dual Era — Tests Étape 1d (IA, déroulé du match) ===")
 	var flow_tests: RefCounted = FLOW_TESTS_SCRIPT.new(self, Callable(self, "_assert"))
 	await flow_tests.run_all()
+
+	print("=== Shinobi Warriors: Dual Era — Tests Étape 2 (Tactile) ===")
+	var touch_tests: RefCounted = TOUCH_TESTS_SCRIPT.new(self, Callable(self, "_assert"))
+	await touch_tests.run_all()
 
 	print("=== Résumé : %d réussi(s), %d échoué(s) ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

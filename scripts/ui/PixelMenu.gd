@@ -19,9 +19,15 @@ const COLOR_DIM: Color = Color(0.55, 0.58, 0.66, 1.0)
 static var _bindings_done: bool = false
 
 ## Titre affiché au-dessus des options (clé de traduction ou texte déjà traduit).
-var title: String = ""
+var title: String = "":
+	set(value):
+		title = value
+		_resize_to_content()
 ## Ligne d'information sous le titre (texte déjà traduit).
-var subtitle: String = ""
+var subtitle: String = "":
+	set(value):
+		subtitle = value
+		_resize_to_content()
 var selected: int = 0
 ## Chaque entrée : { id: StringName, label: String (clé), values: Array[String] (clés, optionnel), value_index: int }
 var _items: Array[Dictionary] = []
@@ -138,6 +144,7 @@ func _header_height() -> float:
 func _resize_to_content() -> void:
 	custom_minimum_size = Vector2(maxf(custom_minimum_size.x, 200.0), _header_height() + ROW_H * float(_items.size()) + PAD)
 	size = custom_minimum_size
+	queue_redraw()
 
 
 func _draw() -> void:

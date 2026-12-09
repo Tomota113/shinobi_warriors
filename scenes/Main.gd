@@ -59,7 +59,7 @@ func _ready() -> void:
 		{"id": &"language", "label": "MENU_LANGUAGE", "values": LANGUAGE_KEYS,
 			"value_index": maxi(0, LANGUAGES.find(String(_game_state.language)))},
 	])
-	menu.position = Vector2((640.0 - menu.size.x) * 0.5, 228.0)
+	menu.position = Vector2((_screen_width() - menu.size.x) * 0.5, 228.0)
 	menu.activated.connect(_on_menu_activated)
 	menu.value_changed.connect(_on_value_changed)
 
@@ -82,7 +82,8 @@ func _input(event: InputEvent) -> void:
 
 func start_battle() -> void:
 	if String(_router.get_device(0)).is_empty():
-		_router.assign(0, "keyboard_left")
+		# Sur téléphone, J1 joue au tactile par défaut ; sur PC, au clavier.
+		_router.assign(0, "touch" if DisplayServer.is_touchscreen_available() else "keyboard_left")
 	var j2_human: bool = not String(_router.get_device(1)).is_empty()
 	_game_state.match_ai_slots[0] = false
 	_game_state.match_ai_slots[1] = not j2_human
@@ -123,12 +124,17 @@ func _device_label(device: String) -> String:
 	return device
 
 
+func _screen_width() -> float:
+	return get_viewport().get_visible_rect().size.x
+
+
 func _draw_overlay() -> void:
 	var font: Font = FighterHUDPanel._ensure_font()
-	_overlay.draw_string(font, Vector2(0.0, 60.0), tr("GAME_TITLE").to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 640.0, 24, COLOR_TITLE)
-	_overlay.draw_string(font, Vector2(0.0, 84.0), tr("JOIN_PROMPT"), HORIZONTAL_ALIGNMENT_CENTER, 640.0, 10, COLOR_DIM)
+	var w: float = _screen_width()
+	_overlay.draw_string(font, Vector2(0.0, 60.0), tr("GAME_TITLE").to_upper(), HORIZONTAL_ALIGNMENT_CENTER, w, 24, COLOR_TITLE)
+	_overlay.draw_string(font, Vector2(0.0, 84.0), tr("JOIN_PROMPT"), HORIZONTAL_ALIGNMENT_CENTER, w, 10, COLOR_DIM)
 	for slot: int in range(2):
-		var box: Rect2 = Rect2(70.0 + 300.0 * slot, 108.0, 200.0, 92.0)
+		var box: Rect2 = Rect2(w * 0.5 - 250.0 + 300.0 * slot, 108.0, 200.0, 92.0)
 		var accent: Color = COLOR_P1 if slot == 0 else COLOR_P2
 		_overlay.draw_rect(box, Color(0.05, 0.07, 0.12, 0.85))
 		_overlay.draw_rect(box, accent, false, 2.0)
@@ -145,4 +151,4 @@ func _draw_overlay() -> void:
 			text = tr("JOIN_PRESS")
 			color = COLOR_DIM
 		_overlay.draw_string(font, box.position + Vector2(0.0, 60.0), text, HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 10, color)
-	_overlay.draw_string(font, Vector2(0.0, 348.0), "%s   ·   %s : %d" % [tr("MAIN_HINT"), "Ryo", int(_game_state.ryo)], HORIZONTAL_ALIGNMENT_CENTER, 640.0, 10, COLOR_DIM)
+	_overlay.draw_string(font, Vector2(0.0, 348.0), "%s   ·   %s : %d" % [tr("MAIN_HINT"), "Ryo", int(_game_state.ryo)], HORIZONTAL_ALIGNMENT_CENTER, w, 10, COLOR_DIM)

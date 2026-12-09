@@ -44,6 +44,7 @@ var _paused_for_disconnect: int = -1
 var _pause_menu: PixelMenu
 var _results_menu: PixelMenu
 var _menu_layer: CanvasLayer
+var touch_controls: TouchControls
 # Autoloads lus par chemin : les scripts lancés avec `-s` (tests) ne voient pas leurs noms globaux.
 var _router: Node
 var _game_state: Node
@@ -92,7 +93,10 @@ func _ready() -> void:
 		battle_hud.pause_requested.connect(request_pause)
 
 	_setup_ai()
+	_build_touch_controls()
 	_build_menus()
+	# Bouton retour d'Android : pause au lieu de quitter l'appli.
+	get_tree().quit_on_go_back = false
 	_router.device_disconnected.connect(_on_device_disconnected)
 	_router.device_reconnected.connect(_on_device_reconnected)
 	phase = Phase.INTRO if play_intro else Phase.FIGHT
@@ -127,6 +131,15 @@ func _exit_tree() -> void:
 	Engine.time_scale = 1.0
 	if get_tree() != null:
 		get_tree().paused = false
+		get_tree().quit_on_go_back = true
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if is_inside_tree() and get_tree().paused and _pause_menu.visible:
+			resume()
+		else:
+			request_pause()
 
 
 func _physics_process(_delta: float) -> void:
@@ -184,6 +197,9 @@ func resume() -> void:
 	_pause_menu.visible = false
 	_paused_for_disconnect = -1
 	get_tree().paused = false
+	_router.clear_touch()
+	if touch_controls != null:
+		touch_controls.release_all()
 	# Les boutons utilisés dans le menu ne doivent pas déclencher d'action en reprenant.
 	for slot: int in range(2):
 		(_router.get_input(slot) as FighterInput).reset()
@@ -241,13 +257,28 @@ func _build_menus() -> void:
 	])
 
 
+## Commandes tactiles affichées seulement si un joueur humain utilise le tactile.
+func _build_touch_controls() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 3
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	touch_controls = TouchControls.new()
+	layer.add_child(touch_controls)
+	var slot: int = int(_router.find_slot_for_device("touch"))
+	if slot == -1 or ai_controllers[slot] != null or _custom_inputs[slot]:
+		touch_controls.visible = false
+		return
+	touch_controls.fighter = fighter_p1 if slot == 0 else fighter_p2
+
+
 func _make_menu(title_key: String, items: Array[Dictionary]) -> PixelMenu:
 	var menu: PixelMenu = PixelMenu.new()
 	menu.title = title_key
 	menu.custom_minimum_size = Vector2(220.0, 0.0)
 	_menu_layer.add_child(menu)
 	menu.set_items(items)
-	menu.position = Vector2((640.0 - menu.size.x) * 0.5, 150.0)
+	menu.position = Vector2((get_viewport().get_visible_rect().size.x - menu.size.x) * 0.5, 120.0)
 	menu.visible = false
 	menu.activated.connect(_on_menu_activated)
 	return menu
@@ -371,6 +402,7 @@ func _on_fighter_ko(loser: Fighter, _winner: Fighter) -> void:
 
 func show_results() -> void:
 	phase = Phase.RESULTS
+	touch_controls.visible = false
 	_results_menu.selected = 0
 	_results_menu.visible = true
 	_results_menu.queue_redraw()
