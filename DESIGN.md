@@ -80,6 +80,7 @@ Captures d'écran locales : `docs/reference/power_warriors/` (non versionnées).
 | Q2 | Physique | **Hybride** : sol + air (double ou triple saut, Chakra Dash 360° à tête chercheuse, piqué rapide ⮇, Kawarimi), **lévitation libre réservée au stade 3** |
 | Q3 | Roster | **4 ninjas originaux × 3 stades** = 12 formes jouables |
 | Q4 | Modes v1 | Duel 1v1, Team Tag 2v2 (Swap), Arcade, Survie, Entraînement, IA en 4 niveaux (Easy → Very Hard).<br>Tout est débloqué ; les Ryō sont comptés pour une future boutique cosmétique.<br>Mêlée simultanée et Tag 3v3 attendront la v2. |
+| Q6 | Multijoueur local | **J1 contre J2 sur le même écran** dans tous les modes versus (Duel 1v1, Tag 2v2), dès la vertical slice. Voir §5.7. |
 | Q5 | Identité | Titre « Shinobi Warriors: Dual Era », interface FR + EN, pixel art 16:9 à double contour (1 px sombre + 1 px clair), shaders d'aura, HUD de 12 segments avec emblème Sceau Doré, 4 arènes liées aux personnages |
 
 ---
@@ -132,7 +133,7 @@ Convention : dans le code et les textes du jeu, on utilise uniquement les noms d
 - **Résolution** : interne de **640×360**, `stretch/mode = canvas_items`, `aspect = expand`, filtre de texture `Nearest`. L'image s'agrandit proprement ×2, ×3 et ×4.
 - **Zoom caméra** : de 0.72× à 1.12×. Un zoom non entier déforme légèrement les pixels ; c'est un compromis assumé.
 - **Logique** : toute la logique de combat tourne dans `_physics_process` à **60 ticks par seconde fixes**.
-- **InputMap** : une seule configuration pour tactile, manette et clavier (J1/J2). Actions :
+- **Entrées par joueur** : voir §5.7. Les combattants ne lisent **jamais** `Input` directement. Actions logiques :
   - déplacement : `move_*`, `jump`, `fast_drop` ;
   - attaque : `attack_melee`, `attack_projectile` ;
   - énergie et défense : `chakra_charge`, `guard_kawarimi`, `chakra_dash` ;
@@ -176,12 +177,34 @@ Convention : dans le code et les textes du jeu, on utilise uniquement les noms d
 
 ---
 
+### 5.7 Multijoueur local (J1 contre J2, même écran)
+Objectif : jouer à deux sur un seul PC, ou sur un seul téléphone avec des manettes.
+
+- **`FighterInput`** : objet par combattant qui contient l'état des actions logiques à chaque tick, plus un **buffer d'inputs** (environ 8 frames).
+  - Il est rempli soit par l'`InputRouter` (humain), soit par l'`AIController`.
+  - Le combattant ne sait pas qui le contrôle.
+- **`InputRouter`** (autoload) : relie les **périphériques** aux **slots joueur** (J1, J2).
+  - Périphériques possibles : `keyboard_left`, `keyboard_right`, `joypad:<id>`, `touch`.
+  - Lit les événements et remplit le `FighterInput` du slot concerné.
+  - Gère le branchement et le débranchement des manettes à chaud (`Input.joy_connection_changed`). Une manette débranchée met le jeu en pause.
+- **Clavier partagé par défaut** :
+  - J1 : déplacement `ZQSD` (AZERTY) ; actions `F G H` / `V B N` ; `T` (Étoile) ; `R` (Swap).
+  - J2 : flèches ; actions `Num 4 5 6` / `Num 1 2 3` ; `Num 8` (Étoile) ; `Num 7` (Swap).
+  - Les touches sont reconfigurables plus tard.
+- **Écran « Appuie sur un bouton pour rejoindre »** avant la sélection : chaque joueur appuie sur un bouton de son périphérique pour prendre J1 ou J2.
+  - Un slot sans humain est pris par l'IA.
+- **Sélection des ninjas à deux curseurs**, comme en arcade.
+- **Android** : J1 et J2 avec deux manettes Bluetooth, ou J1 en tactile et J2 à la manette. Pas de tactile partagé sur un téléphone, il n'y a pas la place.
+- **Plus tard (v2)** :
+  - coopération à deux contre l'IA (Survie en duo), qui demande deux combattants du même camp à l'écran en même temps, comme la mêlée simultanée ;
+  - jeu en réseau local (deux téléphones sur le même Wi-Fi).
+
 ## 6. Ordre de construction (correction n°4 : pas de swarm tant que le cœur n'est pas validé)
 
 | Étape | Contenu | Validation |
 |---|---|---|
-| **0. Bootstrap** | Godot installé et vérifié, `project.godot`, InputMap, autoloads, structure de dossiers, test headless vide | `godot --headless` tourne sans erreur |
-| **1. Vertical slice** | **Hayato** (3 stades), **Kaza-Dake**, Duel 1v1 contre l'IA Normal, sur PC, avec un HUD minimal | **Ibrahim y joue** et valide les sensations (vitesse, impact, dash, Kawarimi, transformation) |
+| **0. Bootstrap** | Godot installé et vérifié, `project.godot`, autoloads, **`InputRouter` + `FighterInput` avec 2 slots** et clavier partagé, structure de dossiers, test headless | `godot --headless` tourne sans erreur |
+| **1. Vertical slice** | **Hayato** (3 stades), **Kaza-Dake**, Duel 1v1 **contre l'IA Normal ou contre J2 en local** (clavier partagé ou manettes), sur PC, avec un HUD minimal | **Ibrahim y joue** et valide les sensations (vitesse, impact, dash, Kawarimi, transformation) |
 | 2. Tactile et APK | `TouchControls` + export APK de la slice | Test sur téléphone |
 | 3. Roster | Kurogane, Sora, Veyron + leurs arènes | Tests headless des 12 formes + test manuel |
 | 4. Modes | Tag 2v2, Arcade, Survie, Entraînement, menus complets, FR/EN | Parcours complet de chaque mode |
