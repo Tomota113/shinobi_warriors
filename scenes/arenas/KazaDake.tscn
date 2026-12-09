@@ -1,0 +1,149 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/arenas/Arena.gd" id="1_arena"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/sky_base.png" id="2_sky_base"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/sky_lightning.png" id="3_sky_lightning"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/clouds_sea.png" id="4_clouds"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/monastery_peaks.png" id="5_monastery"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/windmill_towers.png" id="6_towers"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/windmill_blades.png" id="7_blades"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/bridges_peaks.png" id="8_bridges"]
+[ext_resource type="Texture2D" path="res://assets/arenas/kaza_dake/combat_floor.png" id="9_floor"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 1260)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ceiling"]
+size = Vector2(1360, 40)
+
+[node name="KazaDake" type="Node2D"]
+script = ExtResource("1_arena")
+arena_id = &"kaza_dake"
+display_name_key = "ARENA_KAZA_DAKE"
+arena_bounds = Rect2(0, -900, 1280, 1260)
+floor_y = 300.0
+windmill_paths = Array[NodePath]([NodePath("ParallaxWindmills/WindmillBlades1"), NodePath("ParallaxWindmills/WindmillBlades2"), NodePath("ParallaxWindmills/WindmillBlades3")])
+windmill_speeds = PackedFloat32Array(0.28, -0.22, 0.32)
+lightning_node_path = NodePath("ParallaxSky/SkyLightning")
+
+[node name="ParallaxSky" type="Parallax2D" parent="."]
+z_index = -60
+scroll_scale = Vector2(0.08, 0.2)
+repeat_size = Vector2(960, 0)
+repeat_times = 2
+
+[node name="SkyBase" type="Sprite2D" parent="ParallaxSky"]
+texture_filter = 1
+position = Vector2(0, -240)
+texture = ExtResource("2_sky_base")
+centered = false
+
+[node name="SkyLightning" type="Sprite2D" parent="ParallaxSky"]
+modulate = Color(1, 1, 1, 0)
+texture_filter = 1
+position = Vector2(0, -240)
+texture = ExtResource("3_sky_lightning")
+centered = false
+
+[node name="ParallaxClouds" type="Parallax2D" parent="."]
+z_index = -50
+scroll_scale = Vector2(0.22, 0.35)
+repeat_size = Vector2(960, 0)
+autoscroll = Vector2(-12, 0)
+repeat_times = 2
+
+[node name="CloudsSea" type="Sprite2D" parent="ParallaxClouds"]
+texture_filter = 1
+position = Vector2(0, 40)
+texture = ExtResource("4_clouds")
+centered = false
+
+[node name="ParallaxMonastery" type="Parallax2D" parent="."]
+z_index = -40
+scroll_scale = Vector2(0.35, 0.48)
+
+[node name="MonasteryPeaks" type="Sprite2D" parent="ParallaxMonastery"]
+texture_filter = 1
+position = Vector2(80, -40)
+texture = ExtResource("5_monastery")
+centered = false
+
+[node name="ParallaxWindmills" type="Parallax2D" parent="."]
+z_index = -30
+scroll_scale = Vector2(0.52, 0.62)
+
+[node name="WindmillTowers" type="Sprite2D" parent="ParallaxWindmills"]
+texture_filter = 1
+position = Vector2(50, -20)
+texture = ExtResource("6_towers")
+centered = false
+
+[node name="WindmillBlades1" type="Sprite2D" parent="ParallaxWindmills"]
+texture_filter = 1
+position = Vector2(260, 125)
+scale = Vector2(0.95, 0.95)
+texture = ExtResource("7_blades")
+
+[node name="WindmillBlades2" type="Sprite2D" parent="ParallaxWindmills"]
+texture_filter = 1
+position = Vector2(785, 95)
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("7_blades")
+
+[node name="WindmillBlades3" type="Sprite2D" parent="ParallaxWindmills"]
+texture_filter = 1
+position = Vector2(1040, 130)
+scale = Vector2(0.9, 0.9)
+texture = ExtResource("7_blades")
+
+[node name="ParallaxBridges" type="Parallax2D" parent="."]
+z_index = -20
+scroll_scale = Vector2(0.75, 0.8)
+
+[node name="BridgesPeaks" type="Sprite2D" parent="ParallaxBridges"]
+texture_filter = 1
+position = Vector2(20, -20)
+texture = ExtResource("8_bridges")
+centered = false
+
+[node name="CombatFloor" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+position = Vector2(0, 260)
+texture = ExtResource("9_floor")
+centered = false
+
+[node name="Bounds" type="Node2D" parent="."]
+
+[node name="Floor" type="StaticBody2D" parent="Bounds"]
+position = Vector2(640, 340)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="LeftWall" type="StaticBody2D" parent="Bounds"]
+position = Vector2(-20, -270)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="Bounds"]
+position = Vector2(1300, -270)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ceiling" type="StaticBody2D" parent="Bounds"]
+position = Vector2(640, -920)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/Ceiling"]
+shape = SubResource("RectangleShape2D_ceiling")
+
+[node name="SpawnP1" type="Marker2D" parent="."]
+position = Vector2(540, 300)
+
+[node name="SpawnP2" type="Marker2D" parent="."]
+position = Vector2(740, 300)

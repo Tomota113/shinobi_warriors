@@ -1,0 +1,66 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/arenas/Arena.gd" id="1_arena"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
+size = Vector2(1280, 80)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_wall"]
+size = Vector2(40, 1000)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_ceiling"]
+size = Vector2(1360, 40)
+
+[node name="TestFlat" type="Node2D"]
+script = ExtResource("1_arena")
+arena_id = &"test_flat"
+display_name_key = "ARENA_TEST_FLAT"
+arena_bounds = Rect2(0, -640, 1280, 1000)
+floor_y = 300.0
+
+[node name="Background" type="ColorRect" parent="."]
+z_index = -10
+offset_left = -200.0
+offset_top = -700.0
+offset_right = 1480.0
+offset_bottom = 500.0
+color = Color(0.09, 0.11, 0.16, 1)
+
+[node name="FloorVisual" type="ColorRect" parent="."]
+z_index = -1
+offset_top = 300.0
+offset_right = 1280.0
+offset_bottom = 380.0
+color = Color(0.22, 0.25, 0.32, 1)
+
+[node name="Bounds" type="Node2D" parent="."]
+
+[node name="Floor" type="StaticBody2D" parent="Bounds"]
+position = Vector2(640, 340)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/Floor"]
+shape = SubResource("RectangleShape2D_floor")
+
+[node name="LeftWall" type="StaticBody2D" parent="Bounds"]
+position = Vector2(-20, -160)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/LeftWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="RightWall" type="StaticBody2D" parent="Bounds"]
+position = Vector2(1300, -160)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/RightWall"]
+shape = SubResource("RectangleShape2D_wall")
+
+[node name="Ceiling" type="StaticBody2D" parent="Bounds"]
+position = Vector2(640, -620)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Bounds/Ceiling"]
+shape = SubResource("RectangleShape2D_ceiling")
+
+[node name="SpawnP1" type="Marker2D" parent="."]
+position = Vector2(540, 300)
+
+[node name="SpawnP2" type="Marker2D" parent="."]
+position = Vector2(740, 300)

@@ -1,19 +1,26 @@
 class_name BattleScene
 extends Node2D
-## Scène de combat de test (Étape 1a) : arène plate 1280 px, 2 Hayato, caméra et HUD minimal.
+## Scène de combat : instancie l'arène, les combattants, la caméra et le HUD de combat.
 
+const DEBUG_OVERLAY: bool = false
 const MAIN_SCENE_PATH: String = "res://scenes/Main.tscn"
+const DEFAULT_ARENA_SCENE: PackedScene = preload("res://scenes/arenas/KazaDake.tscn")
 const FX_HIT_SPARK_PATH: String = "res://assets/sprites/fx/hit_spark.png"
 const FX_TRANSFORM_WAVE_PATH: String = "res://assets/sprites/fx/transform_wave.png"
 
+@export var arena_scene: PackedScene = DEFAULT_ARENA_SCENE
+
+@onready var arena_container: Node2D = $ArenaContainer
 @onready var fighter_p1: Fighter = $FighterP1
 @onready var fighter_p2: Fighter = $FighterP2
 @onready var combat_world: CombatWorld = $CombatWorld
 @onready var camera: BattleCamera = $BattleCamera
+@onready var battle_hud: BattleHUD = $BattleHUD
 @onready var p1_label: Label = $HUD/P1Label
 @onready var p2_label: Label = $HUD/P2Label
 @onready var result_label: Label = $HUD/ResultLabel
 
+var arena: Arena = null
 var _dummy_inputs: Array[FighterInput] = []
 var _custom_inputs: Array[bool] = [false, false]
 var _input_router: Node = null
@@ -23,6 +30,8 @@ func _ready() -> void:
 	process_physics_priority = -50
 	_input_router = get_node_or_null("/root/InputRouter")
 	_dummy_inputs = [FighterInput.new(), FighterInput.new()]
+
+	_setup_arena()
 
 	fighter_p1.opponent = fighter_p2
 	fighter_p2.opponent = fighter_p1
@@ -49,14 +58,40 @@ func _ready() -> void:
 		fighter_p2.transform_shockwave_triggered.connect(_on_transform_shockwave.bind(fighter_p2))
 
 	camera.targets = [fighter_p1, fighter_p2]
+	if battle_hud != null:
+		battle_hud.bind_fighters(fighter_p1, fighter_p2)
+
 	result_label.visible = false
-	_update_labels()
+	p1_label.visible = DEBUG_OVERLAY
+	p2_label.visible = DEBUG_OVERLAY
+	if DEBUG_OVERLAY:
+		_update_labels()
+
+
+func _setup_arena() -> void:
+	for child: Node in arena_container.get_children():
+		child.queue_free()
+
+	var scene_to_spawn: PackedScene = arena_scene if arena_scene != null else DEFAULT_ARENA_SCENE
+	if scene_to_spawn != null:
+		var inst: Node = scene_to_spawn.instantiate()
+		if inst is Arena:
+			arena = inst as Arena
+			arena_container.add_child(arena)
+
+	if arena != null:
+		fighter_p1.global_position = arena.get_spawn_position(0)
+		fighter_p2.global_position = arena.get_spawn_position(1)
+		camera.set_bounds(arena.get_bounds())
+	else:
+		camera.set_bounds(Rect2(0.0, -900.0, 1280.0, 1260.0))
 
 
 func _physics_process(_delta: float) -> void:
 	_sync_slot_input(0, fighter_p1)
 	_sync_slot_input(1, fighter_p2)
-	_update_labels()
+	if DEBUG_OVERLAY:
+		_update_labels()
 
 
 func _input(event: InputEvent) -> void:
@@ -129,8 +164,10 @@ func _on_form_changed(_new_index: int) -> void:
 
 
 func _on_fighter_ko(loser: Fighter, _winner: Fighter) -> void:
-	var winner_text: String = "J2 gagne" if loser == fighter_p1 else "J1 gagne"
-	result_label.text = "%s\n[Échap : retour]" % winner_text
+	var winner_slot: int = 1 if loser == fighter_p1 else 0
+	if battle_hud != null:
+		battle_hud.on_ko(winner_slot)
+	result_label.text = tr("HUD_ESC_RETURN")
 	result_label.visible = true
 
 

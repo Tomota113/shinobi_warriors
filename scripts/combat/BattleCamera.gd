@@ -22,10 +22,14 @@ var _shake_phase: float = 0.0
 func _ready() -> void:
 	process_physics_priority = 20
 	enabled = true
-	limit_left = ARENA_LEFT
-	limit_right = ARENA_RIGHT
-	limit_top = ARENA_TOP
-	limit_bottom = ARENA_BOTTOM
+	set_bounds(Rect2(float(ARENA_LEFT), float(ARENA_TOP), float(ARENA_RIGHT - ARENA_LEFT), float(ARENA_BOTTOM - ARENA_TOP)))
+
+
+func set_bounds(bounds: Rect2) -> void:
+	limit_left = int(floor(bounds.position.x))
+	limit_top = int(floor(bounds.position.y))
+	limit_right = int(ceil(bounds.position.x + bounds.size.x))
+	limit_bottom = int(ceil(bounds.position.y + bounds.size.y))
 
 
 func shake(intensity: float, ticks: int) -> void:

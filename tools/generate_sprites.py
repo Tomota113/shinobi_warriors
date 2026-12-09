@@ -1544,13 +1544,16 @@ def generate_preview_sheet(sheets: Dict[str, Image.Image]) -> None:
 
 
 def main() -> None:
+    import generate_font
+
     sheets: Dict[str, Image.Image] = generate_fighter_sheets()
     generate_fx()
     generate_portraits()
     generate_preview_sheet(sheets)
+    generate_font.main()
     print(
         f"Generated {len(sheets)} fighter sheets, 5 FX sheets, "
-        f"{len(HAYATO_FORMS)} portraits, and preview sheet."
+        f"{len(HAYATO_FORMS)} portraits, pixel font, and preview sheet."
     )
 
 

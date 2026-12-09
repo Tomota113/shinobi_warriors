@@ -1,0 +1,68 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/BattleHUD.gd" id="1_hud"]
+[ext_resource type="Script" path="res://scripts/ui/FighterHUDPanel.gd" id="2_panel"]
+[ext_resource type="Script" path="res://scripts/ui/Announcer.gd" id="3_announcer"]
+
+[node name="BattleHUD" type="CanvasLayer"]
+script = ExtResource("1_hud")
+
+[node name="Root" type="Control" parent="."]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="P1Panel" type="Control" parent="Root"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = 298.0
+offset_bottom = 74.0
+mouse_filter = 2
+script = ExtResource("2_panel")
+
+[node name="P2Panel" type="Control" parent="Root"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -298.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = 74.0
+grow_horizontal = 0
+mouse_filter = 2
+script = ExtResource("2_panel")
+mirrored = true
+
+[node name="PauseButton" type="Control" parent="Root"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -12.0
+offset_top = 8.0
+offset_right = 12.0
+offset_bottom = 28.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Announcer" type="Control" parent="Root"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_announcer")
