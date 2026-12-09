@@ -149,9 +149,14 @@ Convention : dans le code et les textes du jeu, on utilise uniquement les noms d
   - Animation, **frame data** (démarrage, frames actives, récupération).
   - Dégâts, hitstun, blockstun, vecteur de recul, coût en chakra, annulations possibles.
 - **`FormData`** (`.tres`) par stade : spritesheet, couleur d'aura, 5 stats, liste de coups, droit de léviter.
-- **Hitbox et hurtbox** : en `Area2D`, activées frame par frame par l'`AnimationPlayer`. Collisions par calques dédiés.
+- **Hitbox et hurtbox** : des rectangles (`Rect2`) décrits dans les données, testés à la main par un `CombatWorld`, à chaque tick, après le déplacement des combattants.
+  - Les fenêtres actives d'une hitbox sont données en **ticks** dans le `MoveData`.
+  - L'`AnimationPlayer` ne sert qu'à l'affichage.
+  - Choix fait le 2026-12-09, à la place de `Area2D` : résultat **déterministe** (pas de décalage d'une frame dû au moteur physique) et testable sans affichage.
+- **Un coup ne touche qu'une fois** : un registre « coup en cours → cibles déjà touchées » est remis à zéro à chaque nouveau coup.
+- **Ordre d'un tick** : `InputRouter` (autoload, tourne en premier) → mise à jour des états et des déplacements des combattants → `CombatWorld.resolve_hits()` → caméra.
 - **Invincibilité** au début du Kawarimi et pendant l'onde de choc de transformation.
-- **Effets d'impact** : hitstop (gel des deux combattants, de 3 à 8 frames selon la force du coup), tremblement d'écran, flash blanc par shader.
+- **Effets d'impact** : hitstop (gel des deux combattants, de 3 à 8 ticks selon la force du coup, avec un compteur par combattant), tremblement d'écran, flash blanc par shader.
 - **Choc de Jutsu** : quand deux projectiles « majeurs » se rencontrent, zoom, jauge de duel et 2,5 s de *mash* ; l'explosion part vers le perdant.
 
 ### 5.3 Visuels et audio (corrections n°2 et n°3 : contenus provisoires remplaçables)
@@ -187,6 +192,7 @@ Objectif : jouer à deux sur un seul PC, ou sur un seul téléphone avec des man
   - Périphériques possibles : `keyboard_left`, `keyboard_right`, `joypad:<id>`, `touch`.
   - Lit les événements et remplit le `FighterInput` du slot concerné.
   - Gère le branchement et le débranchement des manettes à chaud (`Input.joy_connection_changed`). Une manette débranchée met le jeu en pause.
+  - **À corriger à l'étape 1** : aujourd'hui, une manette débranchée libère son slot. Il faut plutôt garder le slot réservé, le marquer « déconnecté » (signal pour la pause), puis le reprendre automatiquement quand la même manette se rebranche.
 - **Clavier partagé par défaut** :
   - J1 : déplacement `ZQSD` (AZERTY) ; actions `F G H` / `V B N` ; `T` (Étoile) ; `R` (Swap).
   - J2 : flèches ; actions `Num 4 5 6` / `Num 1 2 3` ; `Num 8` (Étoile) ; `Num 7` (Swap).
