@@ -1,0 +1,10 @@
+# Godot
+.godot/
+/android/
+export_credentials.cfg
+# Builds
+dist/
+*.apk
+*.aab
+# Captures de la référence (images de Power Warriors, usage local uniquement)
+docs/reference/
