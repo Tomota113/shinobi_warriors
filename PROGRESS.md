@@ -1,0 +1,21 @@
+# Avancement — Shinobi Warriors: Dual Era
+
+Journal tenu par le coordinateur (Claude Code). Les détails sont dans `DESIGN.md` et l'historique git.
+
+| Étape | Statut | Commit | Notes |
+|---|---|---|---|
+| Conception | ✅ | `4a8d9be`, `1361d3d`, `2abe91c` | DESIGN.md, multijoueur local, hitbox Rect2 |
+| 0. Bootstrap | ✅ | `66a3bcd` | Godot 4.7.2 (SHA-512 vérifié), InputRouter/FighterInput, 64 tests |
+| 1a. Cœur de combat | ✅ | `3778bb5` | 10 états, frame data Hayato S1, CombatWorld, caméra, 108 tests |
+| 1b. Hayato 3 stades | ⏳ | | charge, projectiles, SP, transformation, Kawarimi, lévitation, Supernova |
+| 1c. Visuels provisoires | ⬜ | | spritesheets générées, arène Kaza-Dake, HUD |
+| 1d. IA + déroulé du match | ⬜ | | IA Normal, rounds, écran de connexion vers le combat |
+
+## Façon de travailler
+- Antigravity (`agy -p`, modèle `gemini-pro-orchestrator`, `--mode accept-edits`) est lancé depuis le **vrai chemin** `/home/ibrahim-tomota/Projects/Applications/shinobi_warriors`. `~/Documents/Projet` est un lien symbolique, et Antigravity refuse d'écrire à travers.
+- Les autorisations sont données pour la session seulement (`--settings`) : commandes simples, aucun accès réseau, écriture limitée au dossier du jeu. Les réglages d'Antigravity d'Ibrahim interdisent `curl` et `gh` : les téléchargements sont faits par Claude.
+- Après chaque tâche, Claude relit le code, lance `godot4 --headless --path . -s tests/run_tests.gd` et les scènes en headless (`--quit-after`), puis fait le commit.
+
+## Points à reprendre plus tard
+- `Battle.gd` accède à `InputRouter` avec `call()` plutôt que par l'autoload typé : à nettoyer.
+- Les combattants commencent avec 50 de chakra (max/2), choix d'Antigravity pour les tests. À revoir à l'équilibrage.
