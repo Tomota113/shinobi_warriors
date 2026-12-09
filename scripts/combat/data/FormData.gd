@@ -4,6 +4,7 @@ extends Resource
 
 @export var id: StringName = &""
 @export var display_name_key: String = ""
+@export var spritesheet_path: String = ""
 @export var max_health: int = 1000
 @export var max_chakra: int = 100
 @export var attack_mult: float = 1.0

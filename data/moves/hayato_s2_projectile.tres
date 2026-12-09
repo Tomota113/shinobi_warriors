@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_movedata")
 id = &"s2_projectile"
+animation = &"throw"
 startup = 4
 active = 6
 recovery = 7

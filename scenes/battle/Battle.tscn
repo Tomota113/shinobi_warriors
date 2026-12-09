@@ -1,10 +1,11 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://scenes/battle/Battle.gd" id="1_battle"]
 [ext_resource type="Script" path="res://scripts/combat/Fighter.gd" id="2_fighter"]
 [ext_resource type="Resource" path="res://data/fighters/hayato.tres" id="3_hayato"]
 [ext_resource type="Script" path="res://scripts/combat/CombatWorld.gd" id="4_world"]
 [ext_resource type="Script" path="res://scripts/combat/BattleCamera.gd" id="5_camera"]
+[ext_resource type="Script" path="res://scripts/combat/FighterVisual.gd" id="6_visual"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_floor"]
 size = Vector2(1280, 80)
@@ -71,6 +72,9 @@ facing = 1
 position = Vector2(0, -22)
 shape = SubResource("RectangleShape2D_fighter")
 
+[node name="FighterVisual" type="Node2D" parent="FighterP1"]
+script = ExtResource("6_visual")
+
 [node name="FighterP2" type="CharacterBody2D" parent="."]
 position = Vector2(740, 300)
 script = ExtResource("2_fighter")
@@ -82,6 +86,9 @@ facing = -1
 [node name="CollisionShape2D" type="CollisionShape2D" parent="FighterP2"]
 position = Vector2(0, -22)
 shape = SubResource("RectangleShape2D_fighter")
+
+[node name="FighterVisual" type="Node2D" parent="FighterP2"]
+script = ExtResource("6_visual")
 
 [node name="CombatWorld" type="Node" parent="."]
 script = ExtResource("4_world")

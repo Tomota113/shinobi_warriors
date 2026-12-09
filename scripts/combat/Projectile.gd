@@ -1,12 +1,14 @@
 class_name Projectile
 extends Node2D
-## Projectile de combat : déplacement déterministe, traînée provisoire et hitbox carrée.
+## Projectile de combat : déplacement déterministe, sprite FX (ou traînée de repli) et hitbox carrée.
 
 const BOUNDS_LEFT: float = -120.0
 const BOUNDS_RIGHT: float = 1400.0
 const BOUNDS_TOP: float = -700.0
 const BOUNDS_BOTTOM: float = 320.0
 const MAX_TRAIL_POINTS: int = 6
+const FX_RAFALE_ORB_PATH: String = "res://assets/sprites/fx/rafale_orb.png"
+const FX_MAJOR_WAVE_PATH: String = "res://assets/sprites/fx/major_wave.png"
 
 var data: ProjectileData
 var owner_fighter: Fighter
@@ -17,6 +19,8 @@ var ticks_left: int = 0
 var is_destroyed: bool = false
 var hit_target_ids: Array[int] = []
 var _trail: Array[Vector2] = []
+var _sprite: AnimatedSprite2D
+var _has_sprite: bool = false
 
 
 func setup(p_data: ProjectileData, p_owner: Fighter, p_team: int, p_facing: int, p_velocity: Vector2) -> void:
@@ -29,6 +33,44 @@ func setup(p_data: ProjectileData, p_owner: Fighter, p_team: int, p_facing: int,
 	is_destroyed = false
 	hit_target_ids.clear()
 	_trail.clear()
+	_setup_visual()
+
+
+func _setup_visual() -> void:
+	if _sprite != null and is_instance_valid(_sprite):
+		_sprite.queue_free()
+		_sprite = null
+	_has_sprite = false
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	var fx_path: String = FX_MAJOR_WAVE_PATH if is_major() else FX_RAFALE_ORB_PATH
+	var atlas: Dictionary = SpriteAtlasLoader.load_atlas(fx_path)
+	if not bool(atlas.get("valid", false)):
+		return
+
+	var frames: SpriteFrames = atlas["frames"] as SpriteFrames
+	if frames == null or not frames.has_animation(&"play"):
+		return
+
+	var frame_size: Vector2i = atlas["frame_size"] as Vector2i
+	var anchor: Vector2i = atlas["anchor"] as Vector2i
+	var r: float = data.radius if data != null else 6.0
+	var base_px: float = 34.0 if is_major() else 19.0
+	var sc: float = maxf(0.55, (r * 2.0) / base_px)
+
+	_sprite = AnimatedSprite2D.new()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.sprite_frames = frames
+	_sprite.modulate = data.color if data != null else Color(0.4, 0.85, 1.0, 1.0)
+	_sprite.scale = Vector2(sc, sc)
+	_sprite.rotation = velocity.angle() if velocity.length_squared() > 0.01 else (0.0 if facing >= 0 else PI)
+	_sprite.offset = Vector2(
+		float(frame_size.x) * 0.5 - float(anchor.x),
+		float(frame_size.y) * 0.5 - float(anchor.y)
+	)
+	add_child(_sprite)
+	_sprite.play(&"play")
+	_has_sprite = true
 
 
 func get_hitbox_world() -> Rect2:
@@ -78,11 +120,12 @@ func _physics_process(delta: float) -> void:
 		destroy()
 		return
 
-	queue_redraw()
+	if not _has_sprite:
+		queue_redraw()
 
 
 func _draw() -> void:
-	if is_destroyed:
+	if is_destroyed or _has_sprite:
 		return
 
 	var r: float = data.radius if data != null else 6.0

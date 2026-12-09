@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_movedata")
 id = &"smash"
+animation = &"smash"
 startup = 7
 active = 3
 recovery = 14

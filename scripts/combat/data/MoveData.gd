@@ -3,6 +3,7 @@ extends Resource
 ## Données d'un coup de mêlée (frame data, dégâts, hitbox, annulations).
 
 @export var id: StringName = &""
+@export var animation: StringName = &""
 @export var startup: int = 3
 @export var active: int = 2
 @export var recovery: int = 7

@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_movedata")
 id = &"s3_sp2"
+animation = &"sp"
 startup = 8
 active = 4
 recovery = 15

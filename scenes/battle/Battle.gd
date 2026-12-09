@@ -3,6 +3,8 @@ extends Node2D
 ## Scène de combat de test (Étape 1a) : arène plate 1280 px, 2 Hayato, caméra et HUD minimal.
 
 const MAIN_SCENE_PATH: String = "res://scenes/Main.tscn"
+const FX_HIT_SPARK_PATH: String = "res://assets/sprites/fx/hit_spark.png"
+const FX_TRANSFORM_WAVE_PATH: String = "res://assets/sprites/fx/transform_wave.png"
 
 @onready var fighter_p1: Fighter = $FighterP1
 @onready var fighter_p2: Fighter = $FighterP2
@@ -41,6 +43,10 @@ func _ready() -> void:
 		fighter_p1.form_changed.connect(_on_form_changed)
 	if not fighter_p2.form_changed.is_connected(_on_form_changed):
 		fighter_p2.form_changed.connect(_on_form_changed)
+	if not fighter_p1.transform_shockwave_triggered.is_connected(_on_transform_shockwave):
+		fighter_p1.transform_shockwave_triggered.connect(_on_transform_shockwave.bind(fighter_p1))
+	if not fighter_p2.transform_shockwave_triggered.is_connected(_on_transform_shockwave):
+		fighter_p2.transform_shockwave_triggered.connect(_on_transform_shockwave.bind(fighter_p2))
 
 	camera.targets = [fighter_p1, fighter_p2]
 	result_label.visible = false
@@ -82,13 +88,40 @@ func _sync_slot_input(slot: int, fighter: Fighter) -> void:
 	fighter.input = dummy
 
 
-func _on_hit_landed(_attacker: Fighter, _defender: Fighter, move: MoveData, blocked: bool) -> void:
+func _on_hit_landed(attacker: Fighter, defender: Fighter, move: MoveData, blocked: bool) -> void:
 	if move != null and move.launches and not blocked:
 		camera.shake(10.0, 10)
 	elif blocked:
 		camera.shake(2.0, 3)
 	else:
 		camera.shake(4.0, 5)
+
+	var contact_pos: Vector2 = defender.get_center_world() if defender != null else Vector2.ZERO
+	if attacker != null and defender != null:
+		var hb: Rect2 = attacker.get_active_hitbox_world()
+		var hurt: Rect2 = defender.get_hurtbox_world()
+		if hb.size.x > 0.0 and hb.size.y > 0.0:
+			var inter: Rect2 = hb.intersection(hurt)
+			if inter.size.x > 0.0 and inter.size.y > 0.0:
+				contact_pos = inter.get_center()
+
+	var spark: EffectBurst = EffectBurst.new()
+	var spark_tint: Color = Color(0.55, 0.92, 1.0, 1.0) if blocked else Color.WHITE
+	var spark_scale: float = 1.35 if (move != null and move.launches and not blocked) else 1.0
+	spark.global_position = contact_pos
+	add_child(spark)
+	spark.setup(FX_HIT_SPARK_PATH, 12, spark_tint, 14.0, spark_scale)
+
+
+func _on_transform_shockwave(fighter: Fighter) -> void:
+	if fighter == null:
+		return
+	var form: FormData = fighter.current_form()
+	var aura_col: Color = form.aura_color if form != null else Color(0.35, 0.85, 1.0, 1.0)
+	var wave: EffectBurst = EffectBurst.new()
+	wave.global_position = fighter.get_center_world()
+	add_child(wave)
+	wave.setup(FX_TRANSFORM_WAVE_PATH, 18, aura_col, 42.0, 1.2)
 
 
 func _on_form_changed(_new_index: int) -> void:

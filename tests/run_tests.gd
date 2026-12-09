@@ -8,6 +8,7 @@ const AUDIO_MANAGER_SCRIPT: GDScript = preload("res://scripts/autoload/AudioMana
 const INPUT_ROUTER_SCRIPT: GDScript = preload("res://scripts/autoload/InputRouter.gd")
 const COMBAT_TESTS_SCRIPT: GDScript = preload("res://tests/test_combat.gd")
 const HAYATO_TESTS_SCRIPT: GDScript = preload("res://tests/test_hayato.gd")
+const VISUAL_TESTS_SCRIPT: GDScript = preload("res://tests/test_visuals.gd")
 
 const TEMP_SAVE_PATH: String = "user://test_gamestate_tmp.json"
 
@@ -34,6 +35,10 @@ func _run_all_tests() -> void:
 	print("=== Shinobi Warriors: Dual Era — Tests Étape 1b (Hayato 3 stades) ===")
 	var hayato_tests: RefCounted = HAYATO_TESTS_SCRIPT.new(self, Callable(self, "_assert"))
 	await hayato_tests.run_all()
+
+	print("=== Shinobi Warriors: Dual Era — Tests Étape 1c-1 (Visuels) ===")
+	var visual_tests: RefCounted = VISUAL_TESTS_SCRIPT.new(self, Callable(self, "_assert"))
+	await visual_tests.run_all()
 
 	print("=== Résumé : %d réussi(s), %d échoué(s) ===" % [_passed, _failed])
 	quit(0 if _failed == 0 else 1)

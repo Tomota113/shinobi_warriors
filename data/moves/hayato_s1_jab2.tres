@@ -5,6 +5,7 @@
 [resource]
 script = ExtResource("1_movedata")
 id = &"jab2"
+animation = &"jab2"
 startup = 4
 active = 2
 recovery = 8

@@ -31,6 +31,7 @@ func physics_update(_delta: float) -> StringName:
 
 
 func _trigger_shockwave() -> void:
+	fighter.transform_shockwave_triggered.emit()
 	var opp: Fighter = fighter.opponent
 	if opp == null or opp.is_ko() or opp.is_invincible():
 		return

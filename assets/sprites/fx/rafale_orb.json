@@ -1,0 +1,18 @@
+{
+  "frame_size": [
+    32,
+    32
+  ],
+  "anchor": [
+    16,
+    16
+  ],
+  "animations": {
+    "play": {
+      "row": 0,
+      "frames": 4,
+      "fps": 16,
+      "loop": true
+    }
+  }
+}

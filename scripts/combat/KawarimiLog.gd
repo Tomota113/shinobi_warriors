@@ -1,20 +1,50 @@
 class_name KawarimiLog
 extends Node2D
-## Rondin de bois provisoire et nuage de fumée laissés à l'endroit de départ du Kawarimi.
+## Rondin de bois et nuage de fumée laissés à l'endroit de départ du Kawarimi.
 
 const LIFETIME_TICKS: int = 30
+const FX_KAWARIMI_LOG_PATH: String = "res://assets/sprites/fx/kawarimi_log.png"
 
 var ticks_left: int = LIFETIME_TICKS
+var _sprite: AnimatedSprite2D
+var _has_sprite: bool = false
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var atlas: Dictionary = SpriteAtlasLoader.load_atlas(FX_KAWARIMI_LOG_PATH)
+	if not bool(atlas.get("valid", false)):
+		return
+	var frames: SpriteFrames = atlas["frames"] as SpriteFrames
+	if frames == null or not frames.has_animation(&"play"):
+		return
+	var frame_size: Vector2i = atlas["frame_size"] as Vector2i
+	var anchor: Vector2i = atlas["anchor"] as Vector2i
+	_sprite = AnimatedSprite2D.new()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.sprite_frames = frames
+	_sprite.offset = Vector2(
+		float(frame_size.x) * 0.5 - float(anchor.x),
+		float(frame_size.y) * 0.5 - float(anchor.y)
+	)
+	add_child(_sprite)
+	_sprite.play(&"play")
+	_has_sprite = true
 
 
 func _physics_process(_delta: float) -> void:
 	ticks_left -= 1
-	queue_redraw()
+	if _has_sprite and _sprite != null:
+		_sprite.modulate.a = clampf(float(ticks_left) / 10.0, 0.0, 1.0)
+	else:
+		queue_redraw()
 	if ticks_left <= 0:
 		queue_free()
 
 
 func _draw() -> void:
+	if _has_sprite:
+		return
 	var alpha: float = clampf(float(ticks_left) / 10.0, 0.0, 1.0)
 	var elapsed: float = float(LIFETIME_TICKS - ticks_left)
 	var puff_expand: float = minf(elapsed * 0.6, 8.0)

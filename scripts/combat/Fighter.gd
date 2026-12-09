@@ -4,8 +4,8 @@ extends CharacterBody2D
 
 signal form_changed(new_index: int)
 signal projectile_requested(data: ProjectileData, spawn_pos: Vector2, velocity: Vector2)
-
-const DEBUG_BOXES: bool = true
+signal hit_received(blocked: bool)
+signal transform_shockwave_triggered()
 
 const BODY_WIDTH: float = 20.0
 const BODY_HEIGHT: float = 44.0
@@ -70,7 +70,6 @@ var pending_combo_index: int = -1
 
 var state_machine: StateMachine
 var _self_drain_tick: int = 0
-var _visual_tick: int = 0
 
 
 func _ready() -> void:
@@ -78,13 +77,15 @@ func _ready() -> void:
 	collision_mask = 1
 	_init_state_machine()
 	setup_from_data()
+	if get_visual() == null:
+		var visual: FighterVisual = FighterVisual.new()
+		visual.name = "FighterVisual"
+		add_child(visual)
 
 
 func _physics_process(delta: float) -> void:
-	_visual_tick += 1
 	if hitstop_ticks > 0:
 		hitstop_ticks -= 1
-		queue_redraw()
 		return
 
 	if invincible_ticks > 0:
@@ -94,50 +95,6 @@ func _physics_process(delta: float) -> void:
 
 	state_machine.physics_update(delta)
 	_process_form_passives()
-	queue_redraw()
-
-
-func _draw() -> void:
-	var form: FormData = current_form()
-	var body_color: Color = Color(0.22, 0.56, 0.96, 1.0)
-	if body_color_override.a > 0.0:
-		body_color = body_color_override
-	elif form != null:
-		body_color = form.body_color
-
-	var state_name: StringName = current_state_name()
-	if state_name == &"KO":
-		body_color = body_color.darkened(0.5)
-		draw_rect(Rect2(-BODY_HEIGHT * 0.5, -BODY_WIDTH * 0.5, BODY_HEIGHT, BODY_WIDTH * 0.5), body_color)
-	else:
-		_draw_jagged_aura(form, state_name)
-		draw_rect(Rect2(-BODY_WIDTH * 0.5, -BODY_HEIGHT, BODY_WIDTH, BODY_HEIGHT), body_color)
-		if state_name == &"Guard" or state_name == &"Blockstun":
-			var shield_x: float = (BODY_WIDTH * 0.5 + 2.0) * float(facing)
-			draw_line(
-				Vector2(shield_x, -BODY_HEIGHT + 2.0),
-				Vector2(shield_x, -2.0),
-				Color(0.4, 0.9, 1.0, 0.9),
-				3.0
-			)
-		var dir: float = float(facing)
-		var nose: PackedVector2Array = PackedVector2Array([
-			Vector2(dir * (BODY_WIDTH * 0.5 + 7.0), -BODY_HEIGHT + 11.0),
-			Vector2(dir * (BODY_WIDTH * 0.5 + 1.0), -BODY_HEIGHT + 7.0),
-			Vector2(dir * (BODY_WIDTH * 0.5 + 1.0), -BODY_HEIGHT + 15.0),
-		])
-		draw_colored_polygon(nose, Color.WHITE)
-
-	if DEBUG_BOXES:
-		var hurt_local: Rect2 = Rect2(-BODY_WIDTH * 0.5, -BODY_HEIGHT, BODY_WIDTH, BODY_HEIGHT)
-		draw_rect(hurt_local, Color(0.15, 0.9, 0.3, 0.25))
-		draw_rect(hurt_local, Color(0.15, 0.9, 0.3, 0.85), false, 1.0)
-
-		var hit_world: Rect2 = get_active_hitbox_world()
-		if hit_world.size.x > 0.0 and hit_world.size.y > 0.0:
-			var hit_local: Rect2 = Rect2(hit_world.position - global_position, hit_world.size)
-			draw_rect(hit_local, Color(0.95, 0.15, 0.15, 0.38))
-			draw_rect(hit_local, Color(1.0, 0.2, 0.2, 0.9), false, 1.0)
 
 
 func setup_from_data() -> void:
@@ -156,7 +113,6 @@ func setup_from_data() -> void:
 	invincible_ticks = 0
 	kawarimi_cooldown_ticks = 0
 	_self_drain_tick = 0
-	_visual_tick = 0
 	active_move = null
 	pending_move = null
 	pending_combo_index = -1
@@ -172,6 +128,13 @@ func current_form() -> FormData:
 		return null
 	var idx: int = clampi(form_index, 0, fighter_data.forms.size() - 1)
 	return fighter_data.forms[idx]
+
+
+func get_visual() -> FighterVisual:
+	for child: Node in get_children():
+		if child is FighterVisual:
+			return child as FighterVisual
+	return null
 
 
 func current_state_name() -> StringName:
@@ -386,6 +349,7 @@ func receive_hit(attacker: Fighter, move: MoveData, is_projectile: bool = false,
 		else:
 			stun_ticks = move.blockstun
 			state_machine.transition_to(&"Blockstun")
+		hit_received.emit(true)
 		return true
 
 	health = maxi(0, health - (raw_damage + burn_damage))
@@ -395,6 +359,7 @@ func receive_hit(attacker: Fighter, move: MoveData, is_projectile: bool = false,
 	else:
 		stun_ticks = move.hitstun
 		state_machine.transition_to(&"Launched" if move.launches else &"Hitstun")
+	hit_received.emit(false)
 	return false
 
 
@@ -408,48 +373,6 @@ func _process_form_passives() -> void:
 		_self_drain_tick = 0
 		if health > 1:
 			health = maxi(1, health - 1)
-
-
-func _draw_jagged_aura(form: FormData, state_name: StringName) -> void:
-	var base_aura: Color = form.aura_color if form != null else Color(0.25, 0.82, 1.0, 1.0)
-	var is_charging: bool = state_name == &"Charge"
-	var is_transforming: bool = state_name == &"Transform"
-
-	var pulse: float = 0.5 + 0.5 * sin(float(_visual_tick) * (0.45 if is_charging or is_transforming else 0.18))
-	var alpha: float = 0.24 + 0.08 * pulse
-	var spike_len: float = 4.0 + 2.5 * pulse
-	if is_charging:
-		alpha = 0.58 + 0.26 * pulse
-		spike_len = 10.0 + 6.0 * pulse
-	elif is_transforming:
-		alpha = 0.72 + 0.25 * pulse
-		spike_len = 14.0 + 8.0 * pulse
-
-	var aura_col: Color = Color(base_aura.r, base_aura.g, base_aura.b, alpha)
-	var center: Vector2 = Vector2(0.0, -BODY_HEIGHT * 0.5)
-	var rx: float = BODY_WIDTH * 0.5 + 3.0
-	var ry: float = BODY_HEIGHT * 0.5 + 3.0
-	var segments: int = 16
-	var pts: PackedVector2Array = PackedVector2Array()
-	for i: int in range(segments):
-		var angle: float = (float(i) / float(segments)) * TAU
-		var jag: float = spike_len if (i % 2 == 0) else 2.0
-		var phase_offset: float = sin(float(_visual_tick) * 0.35 + float(i) * 1.1) * (2.5 if is_charging else 1.0)
-		var px: float = center.x + cos(angle) * (rx + jag + phase_offset)
-		var py: float = center.y + sin(angle) * (ry + jag + phase_offset)
-		pts.append(Vector2(px, py))
-	draw_colored_polygon(pts, aura_col)
-
-	if is_charging or is_transforming:
-		draw_rect(
-			Rect2(-BODY_WIDTH * 0.5 - 2.0, -BODY_HEIGHT - 2.0, BODY_WIDTH + 4.0, BODY_HEIGHT + 4.0),
-			Color(base_aura.r, base_aura.g, base_aura.b, 0.9),
-			false,
-			2.0
-		)
-	if is_transforming:
-		var ring_radius: float = 16.0 + 26.0 * pulse
-		draw_arc(center, ring_radius, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.8), 2.0)
 
 
 func _init_state_machine() -> void:

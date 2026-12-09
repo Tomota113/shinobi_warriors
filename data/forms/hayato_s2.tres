@@ -17,6 +17,7 @@
 script = ExtResource("1_formdata")
 id = &"hayato_s2"
 display_name_key = "FORM_HAYATO_S2"
+spritesheet_path = "res://assets/sprites/fighters/hayato_s2.png"
 max_health = 1100
 max_chakra = 100
 attack_mult = 1.15
