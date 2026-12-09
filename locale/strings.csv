@@ -1,0 +1,13 @@
+keys,fr,en
+GAME_TITLE,"Shinobi Warriors: Dual Era","Shinobi Warriors: Dual Era"
+MENU_DUEL,"Duel 1v1","1v1 Duel"
+MENU_TAG,"Équipe 2v2","2v2 Tag Team"
+MENU_ARCADE,"Arcade","Arcade"
+MENU_SURVIVAL,"Survie","Survival"
+MENU_TRAINING,"Entraînement","Training"
+MENU_OPTIONS,"Options","Options"
+MENU_QUIT,"Quitter","Quit"
+JOIN_PROMPT,"Appuie sur un bouton pour rejoindre (J1 / J2)","Press a button to join (P1 / P2)"
+JOIN_WAITING,"En attente...","Waiting..."
+SLOT_P1,"J1","P1"
+SLOT_P2,"J2","P2"
