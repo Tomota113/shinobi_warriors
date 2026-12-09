@@ -10,7 +10,7 @@ Journal tenu par le coordinateur (Claude Code). Les détails sont dans `DESIGN.m
 | 1b. Hayato 3 stades | ✅ | `f602b79` | charge, projectiles, SP, transformation, Kawarimi, lévitation, Supernova, 173 tests |
 | 1c-1. Visuels des combattants | ✅ | `6b0f703` | sprites générés (3 stades, 22 animations), FighterVisual, shaders aura et hit-flash, 193 tests |
 | 1c-2. Arène et HUD | ✅ | `3d61928` | Kaza-Dake en parallaxe, HUD 12 segments, Sceau Doré, police pixel, annonces, 237 tests. Capture : `docs/preview/battle_1c2.png` |
-| 1d. IA et déroulé du match | ✅ | (ce commit) | Fait par Claude (Antigravity à court de crédits). IA 4 niveaux, intro, pause, K.O. ralenti, résultats et revanche, Ryō, menu J1/J2, couleur alternative de J2. 255 tests |
+| 1d. IA et déroulé du match | ✅ | `0e03b2a` | Fait par Claude (Antigravity à court de crédits). IA 4 niveaux, intro, pause, K.O. ralenti, résultats et revanche, Ryō, menu J1/J2, couleur alternative de J2. 255 tests |
 
 ## Façon de travailler
 - Antigravity (`agy -p`, modèle `gemini-pro-orchestrator`, `--mode accept-edits`) est lancé depuis le **vrai chemin** `/home/ibrahim-tomota/Projects/Applications/shinobi_warriors`. `~/Documents/Projet` est un lien symbolique, et Antigravity refuse d'écrire à travers.
