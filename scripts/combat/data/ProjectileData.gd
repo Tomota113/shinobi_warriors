@@ -9,3 +9,5 @@ extends Resource
 @export var hit: MoveData
 @export var is_major: bool = false
 @export var pierce: bool = false
+## Rendu : "" = orbe/onde selon is_major, "kunai" = kunai lancé, "clone" = clone d'ombre du lanceur.
+@export var visual: StringName = &""

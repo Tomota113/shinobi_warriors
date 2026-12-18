@@ -100,6 +100,7 @@ func _ready() -> void:
 	_router.device_disconnected.connect(_on_device_disconnected)
 	_router.device_reconnected.connect(_on_device_reconnected)
 	phase = Phase.INTRO if play_intro else Phase.FIGHT
+	_build_combo_counters()
 
 	result_label.visible = false
 	p1_label.visible = DEBUG_OVERLAY
@@ -142,7 +143,31 @@ func _notification(what: int) -> void:
 			request_pause()
 
 
+var _combo_counters: Array[ComboCounter] = []
+
+
+func _build_combo_counters() -> void:
+	var layer: CanvasLayer = CanvasLayer.new()
+	layer.layer = 3
+	add_child(layer)
+	for slot: int in range(2):
+		var cc: ComboCounter = ComboCounter.new()
+		cc.right_side = slot == 1
+		layer.add_child(cc)
+		_combo_counters.append(cc)
+
+
+## Le combo d'un joueur casse dès que l'adversaire n'est plus étourdi ni projeté.
+func _update_combos() -> void:
+	for slot: int in range(_combo_counters.size()):
+		var victim: Fighter = fighter_p2 if slot == 0 else fighter_p1
+		var st: StringName = victim.current_state_name()
+		if st != &"Hitstun" and st != &"Launched" and victim.hitstop_ticks <= 0:
+			_combo_counters[slot].break_combo()
+
+
 func _physics_process(_delta: float) -> void:
+	_update_combos()
 	if phase == Phase.INTRO:
 		_update_intro()
 	_sync_slot_input(0, fighter_p1)
@@ -156,8 +181,10 @@ func _update_intro() -> void:
 	if battle_hud != null:
 		if _intro_tick == INTRO_READY_TICK:
 			battle_hud.announce_ready()
+			_music(&"battle")
 		elif _intro_tick == INTRO_FIGHT_TICK:
 			battle_hud.announce_fight()
+			_sfx(&"gong")
 	if _intro_tick >= INTRO_TICKS:
 		phase = Phase.FIGHT
 
@@ -212,6 +239,9 @@ func restart_match() -> void:
 
 
 func go_to_main_menu() -> void:
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("stop_music")
 	get_tree().paused = false
 	Engine.time_scale = 1.0
 	get_tree().change_scene_to_file(MAIN_SCENE_PATH)
@@ -340,8 +370,17 @@ func _sync_slot_input(slot: int, fighter: Fighter) -> void:
 
 
 func _on_hit_landed(attacker: Fighter, defender: Fighter, move: MoveData, blocked: bool) -> void:
+	var heavy: bool = move != null and (move.launches or move.damage >= 60)
+	if not blocked and _combo_counters.size() == 2 and attacker != null:
+		_combo_counters[0 if attacker == fighter_p1 else 1].add_hit()
+	_sfx(&"guard" if blocked else (&"hit_heavy" if heavy else &"hit_light"))
+	if move != null and String(move.id).ends_with("ultimate") and not blocked and attacker != null and defender != null:
+		var cine: UltimateCinematic = UltimateCinematic.new()
+		add_child(cine)
+		cine.start(attacker, defender, camera)
 	if move != null and move.launches and not blocked:
 		camera.shake(10.0, 10)
+		camera.punch(0.25)
 	elif blocked:
 		camera.shake(2.0, 3)
 	else:
@@ -383,6 +422,7 @@ func _on_fighter_ko(loser: Fighter, _winner: Fighter) -> void:
 	if phase == Phase.KO or phase == Phase.RESULTS:
 		return
 	phase = Phase.KO
+	_sfx(&"ko")
 	var winner_slot: int = 1 if loser == fighter_p1 else 0
 	if battle_hud != null:
 		battle_hud.on_ko(winner_slot, is_slot_cpu(winner_slot))
@@ -448,3 +488,15 @@ func _format_fighter_status(tag: String, fighter: Fighter) -> String:
 		String(fighter.current_state_name()),
 		kawarimi_status,
 	]
+
+
+func _sfx(id: StringName) -> void:
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", id)
+
+
+func _music(id: StringName) -> void:
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_music", id)

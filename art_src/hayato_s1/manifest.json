@@ -1,0 +1,116 @@
+{
+ "idle": {
+  "frames": 6,
+  "fps": 8,
+  "loop": true
+ },
+ "run": {
+  "frames": 8,
+  "fps": 14,
+  "loop": true,
+  "h": 0.97
+ },
+ "jump": {
+  "frames": 3,
+  "fps": 10,
+  "loop": false,
+  "h": 0.86
+ },
+ "fall": {
+  "frames": 3,
+  "fps": 10,
+  "loop": true,
+  "h": 1.05
+ },
+ "dash": {
+  "frames": 4,
+  "fps": 16,
+  "loop": false,
+  "h": 0.92
+ },
+ "jab": {
+  "frames": 4,
+  "fps": 20,
+  "loop": false
+ },
+ "jab2": {
+  "frames": 4,
+  "fps": 20,
+  "loop": false
+ },
+ "kick": {
+  "frames": 5,
+  "fps": 20,
+  "loop": false
+ },
+ "finisher": {
+  "frames": 6,
+  "fps": 18,
+  "loop": false
+ },
+ "smash": {
+  "frames": 6,
+  "fps": 16,
+  "loop": false
+ },
+ "air_attack": {
+  "frames": 5,
+  "fps": 18,
+  "loop": false
+ },
+ "dash_attack": {
+  "frames": 5,
+  "fps": 18,
+  "loop": false
+ },
+ "throw": {
+  "frames": 5,
+  "fps": 22,
+  "loop": false
+ },
+ "sp": {
+  "frames": 6,
+  "fps": 14,
+  "loop": false
+ },
+ "guard": {
+  "frames": 2,
+  "fps": 6,
+  "loop": true
+ },
+ "hitstun": {
+  "frames": 3,
+  "fps": 14,
+  "loop": false
+ },
+ "launched": {
+  "frames": 3,
+  "fps": 10,
+  "loop": true
+ },
+ "ko": {
+  "frames": 4,
+  "fps": 8,
+  "loop": false
+ },
+ "charge": {
+  "frames": 4,
+  "fps": 12,
+  "loop": true
+ },
+ "transform": {
+  "frames": 6,
+  "fps": 10,
+  "loop": false
+ },
+ "levitate": {
+  "frames": 4,
+  "fps": 8,
+  "loop": true
+ },
+ "kawarimi": {
+  "frames": 3,
+  "fps": 12,
+  "loop": false
+ }
+}

@@ -2,8 +2,9 @@ class_name BattleCamera
 extends Camera2D
 ## Caméra dynamique de combat : cadrage sur le milieu, zoom lissé et tremblement d'impact.
 
-const MIN_ZOOM: float = 0.72
-const MAX_ZOOM: float = 1.12
+const MIN_ZOOM: float = 1.0
+const MAX_ZOOM: float = 1.75
+const CINEMATIC_ZOOM: float = 2.2
 const FOLLOW_SMOOTH: float = 8.0
 const ZOOM_SMOOTH: float = 6.0
 
@@ -13,6 +14,10 @@ const ARENA_TOP: int = -640
 const ARENA_BOTTOM: int = 360
 
 var targets: Array[Fighter] = []
+## Pendant une ultime : la caméra se colle sur ce combattant.
+var cinematic_target: Fighter = null
+
+var _punch: float = 0.0
 
 var _shake_intensity: float = 0.0
 var _shake_ticks: int = 0
@@ -40,6 +45,11 @@ func shake(intensity: float, ticks: int) -> void:
 		_shake_ticks = ticks
 
 
+## Petit coup de zoom sur les gros impacts.
+func punch(amount: float) -> void:
+	_punch = maxf(_punch, amount)
+
+
 func _physics_process(delta: float) -> void:
 	var active_targets: Array[Fighter] = []
 	for f: Fighter in targets:
@@ -61,13 +71,19 @@ func _physics_process(delta: float) -> void:
 
 		var midpoint: Vector2 = sum_pos / float(active_targets.size())
 		var distance_x: float = max_x - min_x
-		var target_zoom_val: float = clampf(560.0 / maxf(distance_x + 220.0, 1.0), MIN_ZOOM, MAX_ZOOM)
+		var target_zoom_val: float = clampf(760.0 / maxf(distance_x + 260.0, 1.0), MIN_ZOOM, MAX_ZOOM)
 
 		if transforming_fighter != null:
 			midpoint = midpoint.lerp(transforming_fighter.get_center_world(), 0.65)
 			target_zoom_val = clampf(target_zoom_val + 0.16, MIN_ZOOM, MAX_ZOOM)
 			shake(3.0, 2)
 
+		if cinematic_target != null and is_instance_valid(cinematic_target):
+			midpoint = cinematic_target.get_center_world()
+			target_zoom_val = CINEMATIC_ZOOM
+
+		_punch = maxf(0.0, _punch - 2.0 * delta)
+		target_zoom_val += _punch
 		global_position = global_position.lerp(midpoint, clampf(FOLLOW_SMOOTH * delta, 0.0, 1.0))
 		var smoothed_zoom: float = lerpf(zoom.x, target_zoom_val, clampf(ZOOM_SMOOTH * delta, 0.0, 1.0))
 		zoom = Vector2(smoothed_zoom, smoothed_zoom)

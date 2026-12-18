@@ -42,6 +42,12 @@ func _setup_visual() -> void:
 		_sprite = null
 	_has_sprite = false
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var visual: StringName = data.visual if data != null else &""
+	if visual == &"kunai":
+		return  # dessiné dans _draw()
+	if visual == &"clone":
+		_setup_clone_visual()
+		return
 
 	var fx_path: String = FX_MAJOR_WAVE_PATH if is_major() else FX_RAFALE_ORB_PATH
 	var atlas: Dictionary = SpriteAtlasLoader.load_atlas(fx_path)
@@ -73,6 +79,28 @@ func _setup_visual() -> void:
 	_has_sprite = true
 
 
+## Clone d'ombre : copie animée du lanceur (animation de dash), teintée et semi-transparente.
+func _setup_clone_visual() -> void:
+	var src: FighterVisual = owner_fighter.get_visual() if owner_fighter != null else null
+	if src == null or src.body_sprite == null or src.body_sprite.sprite_frames == null:
+		return
+	var frames: SpriteFrames = src.body_sprite.sprite_frames
+	var anim: StringName = &"dash_attack" if frames.has_animation(&"dash_attack") else &"dash"
+	if not frames.has_animation(anim):
+		return
+	_sprite = AnimatedSprite2D.new()
+	_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_sprite.sprite_frames = frames
+	_sprite.flip_h = velocity.x < 0.0
+	_sprite.scale = src.body_sprite.scale
+	# le projectile est au centre du corps : on recale le sprite pour poser ses pieds au sol
+	_sprite.offset = src.body_sprite.offset + Vector2(0.0, Fighter.BODY_HEIGHT * 0.5 / maxf(0.01, _sprite.scale.y))
+	_sprite.modulate = Color(data.color.r, data.color.g, data.color.b, 0.78)
+	add_child(_sprite)
+	_sprite.play(anim)
+	_has_sprite = true
+
+
 func get_hitbox_world() -> Rect2:
 	var r: float = data.radius if data != null else 6.0
 	return Rect2(global_position - Vector2(r, r), Vector2(r * 2.0, r * 2.0))
@@ -96,6 +124,14 @@ func destroy() -> void:
 	if is_destroyed:
 		return
 	is_destroyed = true
+	if data != null and data.visual == &"clone" and get_parent() != null:
+		var smoke: EffectBurst = EffectBurst.new()
+		smoke.global_position = global_position
+		get_parent().add_child(smoke)
+		smoke.setup("res://assets/sprites/fx/kawarimi_log.png", 14, Color(1, 1, 1, 0.9), 16.0, 1.0)
+		var am: Node = get_node_or_null("/root/AudioManager")
+		if am != null:
+			am.call("play_sfx", &"poof")
 	queue_free()
 
 
@@ -130,6 +166,9 @@ func _draw() -> void:
 
 	var r: float = data.radius if data != null else 6.0
 	var base_color: Color = data.color if data != null else Color(0.4, 0.85, 1.0, 1.0)
+	if data != null and data.visual == &"kunai":
+		_draw_kunai()
+		return
 
 	var trail_count: int = _trail.size()
 	for i: int in range(trail_count):
@@ -144,3 +183,19 @@ func _draw() -> void:
 
 	draw_circle(Vector2.ZERO, r, base_color)
 	draw_circle(Vector2.ZERO, r * 0.45, Color(1.0, 1.0, 1.0, 0.9))
+
+
+## Kunai en pixel art : lame acier, poignée bandée, anneau, traînée de vitesse.
+func _draw_kunai() -> void:
+	var d: float = 1.0 if velocity.x >= 0.0 else -1.0
+	for i: int in range(3):
+		var y: float = -2.0 + float(i) * 2.0
+		draw_line(Vector2(-d * (10.0 + float(i) * 3.0), y), Vector2(-d * 26.0, y), Color(1, 1, 1, 0.35 - 0.1 * float(i)), 1.0)
+	var blade: PackedVector2Array = PackedVector2Array([
+		Vector2(d * 9.0, 0.0), Vector2(d * 1.0, -3.0), Vector2(d * -1.0, 0.0), Vector2(d * 1.0, 3.0)
+	])
+	draw_colored_polygon(blade, Color(0.78, 0.84, 0.92))
+	draw_line(Vector2(d * 9.0, 0.0), Vector2(d * 1.0, -3.0), Color(1, 1, 1), 1.0)
+	draw_polyline(PackedVector2Array([blade[0], blade[1], blade[2], blade[3], blade[0]]), Color(0.1, 0.1, 0.16), 1.0)
+	draw_rect(Rect2(Vector2(d * -1.0 - (6.0 if d > 0.0 else 0.0), -1.0), Vector2(6.0, 2.0)), Color(0.35, 0.18, 0.12))
+	draw_arc(Vector2(d * -9.0, 0.0), 2.0, 0.0, TAU, 8, Color(0.6, 0.62, 0.68), 1.0)

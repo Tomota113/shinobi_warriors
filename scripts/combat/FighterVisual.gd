@@ -134,6 +134,9 @@ func reload_atlas() -> void:
 	_has_atlas = true
 	_frame_size = atlas["frame_size"] as Vector2i
 	_anchor = atlas["anchor"] as Vector2i
+	var sc: float = float(atlas.get("texel_scale", 1.0))
+	body_sprite.scale = Vector2(sc, sc)
+	aura_sprite.scale = Vector2(sc, sc)
 
 	body_sprite.sprite_frames = frames
 	aura_sprite.sprite_frames = frames
@@ -207,6 +210,7 @@ func _sync_visuals(form: FormData) -> void:
 			_last_move_instance_id = _fighter.active_move_instance_id
 
 		if target_anim != _current_anim or restart_attack:
+			_play_anim_sfx(target_anim)
 			_current_anim = target_anim
 			if body_sprite.sprite_frames != null and body_sprite.sprite_frames.has_animation(target_anim):
 				body_sprite.play(target_anim)
@@ -220,6 +224,10 @@ func _sync_visuals(form: FormData) -> void:
 				aura_sprite.frame = body_sprite.frame
 	else:
 		_current_anim = target_anim
+
+	if state_name == &"Charge" and _visual_tick % 50 == 0:
+		_sfx(&"charge")
+	_update_charge_particles(state_name == &"Charge" or state_name == &"Transform", form)
 
 	# Hit flash shader (2 ticks on hit)
 	if _hit_flash_ticks > 0:
@@ -254,6 +262,55 @@ func _sync_visuals(form: FormData) -> void:
 
 	if not _has_atlas or DEBUG_BOXES:
 		queue_redraw()
+
+
+const ANIM_SFX: Dictionary = {
+	&"jab": &"swing", &"jab2": &"swing", &"kick": &"swing", &"air_attack": &"swing",
+	&"finisher": &"swing_heavy", &"smash": &"swing_heavy", &"dash_attack": &"swing_heavy",
+	&"dash": &"dash", &"jump": &"jump", &"throw": &"kunai", &"sp": &"energy_shot",
+	&"transform": &"transform", &"kawarimi": &"poof", &"charge": &"charge",
+}
+
+
+func _play_anim_sfx(anim: StringName) -> void:
+	if ANIM_SFX.has(anim):
+		_sfx(ANIM_SFX[anim])
+
+
+func _sfx(id: StringName) -> void:
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", id)
+
+
+var _charge_particles: CPUParticles2D
+
+
+## Particules de chakra qui montent autour du corps pendant la charge et la transformation.
+func _update_charge_particles(active: bool, form: FormData) -> void:
+	if _charge_particles == null:
+		if not active:
+			return
+		_charge_particles = CPUParticles2D.new()
+		_charge_particles.amount = 36
+		_charge_particles.lifetime = 0.6
+		_charge_particles.position = Vector2(0.0, -Fighter.BODY_HEIGHT * 0.5)
+		_charge_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		_charge_particles.emission_rect_extents = Vector2(Fighter.BODY_WIDTH * 0.8, Fighter.BODY_HEIGHT * 0.5)
+		_charge_particles.direction = Vector2(0.0, -1.0)
+		_charge_particles.spread = 12.0
+		_charge_particles.gravity = Vector2(0.0, -120.0)
+		_charge_particles.initial_velocity_min = 30.0
+		_charge_particles.initial_velocity_max = 80.0
+		_charge_particles.scale_amount_min = 1.0
+		_charge_particles.scale_amount_max = 2.5
+		_charge_particles.z_index = 2
+		_charge_particles.color_ramp = Gradient.new()
+		_charge_particles.color_ramp.set_color(0, Color(1, 1, 1, 0.95))
+		add_child(_charge_particles)
+	var col: Color = form.aura_color if form != null else Color(0.3, 0.85, 1.0)
+	_charge_particles.color_ramp.set_color(1, Color(col.r, col.g, col.b, 0.0))
+	_charge_particles.emitting = active
 
 
 func _resolve_animation(state_name: StringName) -> StringName:

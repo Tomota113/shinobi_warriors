@@ -13,7 +13,17 @@ var _sfx_players: Array[AudioStreamPlayer] = []
 var _current_music_id: StringName = &""
 
 
+## Sons générés par tools/generate_sfx.py (liste fixe : un export Android ne liste pas res:// de façon fiable).
+const SFX_NAMES: Array[String] = [
+	"hit_light", "hit_heavy", "guard", "swing", "swing_heavy", "dash", "jump", "land", "kunai",
+	"energy_shot", "explosion", "charge", "transform", "poof", "ko", "gong", "cutin", "ui_move", "ui_select",
+]
+
+
 func _ready() -> void:
+	for sfx_name: String in SFX_NAMES:
+		sfx_library[StringName(sfx_name)] = "res://assets/audio/%s.wav" % sfx_name
+	music_library[&"battle"] = "res://assets/audio/music_battle.wav"
 	_ensure_players()
 
 
@@ -21,7 +31,12 @@ func _ensure_players() -> void:
 	if _music_player == null:
 		_music_player = AudioStreamPlayer.new()
 		_music_player.name = "MusicPlayer"
+		_music_player.volume_db = -6.0
 		add_child(_music_player)
+		_music_player.finished.connect(func() -> void:
+			if _current_music_id != &"":
+				_music_player.play()
+		)
 	if _sfx_players.is_empty():
 		for i: int in range(SFX_POOL_SIZE):
 			var player: AudioStreamPlayer = AudioStreamPlayer.new()

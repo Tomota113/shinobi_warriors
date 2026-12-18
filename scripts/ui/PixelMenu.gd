@@ -66,6 +66,7 @@ func move_selection(step: int) -> void:
 	if _items.is_empty():
 		return
 	selected = posmod(selected + step, _items.size())
+	_sfx(&"ui_move")
 	queue_redraw()
 
 
@@ -77,6 +78,7 @@ func change_value(step: int) -> void:
 	if values.is_empty():
 		return
 	item["value_index"] = posmod(int(item.get("value_index", 0)) + step, values.size())
+	_sfx(&"ui_move")
 	value_changed.emit(item["id"], int(item["value_index"]))
 	queue_redraw()
 
@@ -88,6 +90,7 @@ func activate() -> void:
 	if not (item.get("values", []) as Array).is_empty():
 		change_value(1)
 		return
+	_sfx(&"ui_select")
 	activated.emit(item["id"])
 
 
@@ -198,3 +201,9 @@ static func ensure_ui_bindings() -> void:
 			var ev: InputEventKey = InputEventKey.new()
 			ev.physical_keycode = code as Key
 			InputMap.action_add_event(action, ev)
+
+
+func _sfx(id: StringName) -> void:
+	var am: Node = get_node_or_null("/root/AudioManager")
+	if am != null:
+		am.call("play_sfx", id)
