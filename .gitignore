@@ -8,3 +8,7 @@ dist/
 *.aab
 # Captures de la référence (images de Power Warriors, usage local uniquement)
 docs/reference/
+
+# Planches sources générées par IA (lourdes, gardées en local)
+art_src/**/*.png
+art_src/**/*.jpg

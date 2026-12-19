@@ -17,6 +17,7 @@ TARGET_HEIGHT = 96      # hauteur debout (idle) en texels ; le jeu affiche à l'
 PALETTE_COLORS = 40
 CELL = (200, 160)       # taille d'une case de l'atlas
 ANCHOR = (100, 150)     # pieds du personnage dans la case
+FEET_SINK = 9           # ancre déclarée plus haut : les semelles posent sur le bord du sol du décor
 
 
 def key_magenta(img):
@@ -26,7 +27,10 @@ def key_magenta(img):
     w, h = img.size
     for y in range(h):
         for x in range(w):
-            r, g, b, _ = px[x, y]
+            r, g, b, a0 = px[x, y]
+            if a0 < 64:  # PNG à fond transparent : on supprime le voile presque invisible
+                px[x, y] = (0, 0, 0, 0)
+                continue
             # « magenta-ité » : rouge et bleu hauts, vert bas
             m = min(r, b) - g
             if m > 110:
@@ -38,7 +42,7 @@ def key_magenta(img):
     return img
 
 
-def split_frames(img, expected):
+def split_frames(img, expected, even=False):
     """Découpe la rangée en poses par projection des colonnes opaques."""
     alpha = img.getchannel("A")
     w, h = img.size
@@ -50,7 +54,7 @@ def split_frames(img, expected):
         elif c <= 1 and start is not None:
             runs.append([start, x])
             start = None
-    if len(runs) != expected and runs:
+    if (even or len(runs) != expected) and runs:
         # poses qui se touchent : on coupe aux colonnes les plus vides près des frontières régulières
         x0, x1 = runs[0][0], runs[-1][1]
         width = (x1 - x0) / expected
@@ -84,6 +88,14 @@ def to_pixel(frame, scale, palette_img):
     return outline(out)
 
 
+def feet_center(img):
+    """Centre horizontal des pixels opaques dans les 12 % du bas de la pose."""
+    a = img.getchannel("A")
+    w, h = img.size
+    xs = [x for y in range(int(h * 0.88), h) for x in range(w) if a.getpixel((x, y)) > 0]
+    return sum(xs) // len(xs) if xs else w // 2
+
+
 def outline(img):
     """Contour sombre d'1 texel autour de la silhouette (lisibilité façon sprite de jeu de combat)."""
     a = img.getchannel("A")
@@ -107,7 +119,7 @@ def main():
         if path is None:
             print("absent:", anim)
             continue
-        keyed[anim] = split_frames(key_magenta(Image.open(path)), spec["frames"])
+        keyed[anim] = split_frames(key_magenta(Image.open(path)), spec["frames"], spec.get("even", False))
 
     # Échelle de référence : hauteur médiane de l'idle -> target texels.
     ref = sorted(f.size[1] for f in keyed["idle"])[len(keyed["idle"]) // 2]
@@ -121,7 +133,7 @@ def main():
 
     rows = list(keyed.keys())
     atlas = Image.new("RGBA", (CELL[0] * max(len(v) for v in keyed.values()), CELL[1] * len(rows)), (0, 0, 0, 0))
-    meta = {"frame_size": list(CELL), "anchor": list(ANCHOR), "texel_scale": 0.5, "animations": {}}
+    meta = {"frame_size": list(CELL), "anchor": [ANCHOR[0], ANCHOR[1] - FEET_SINK], "texel_scale": 0.5, "animations": {}}
     for r, anim in enumerate(rows):
         spec = manifest[anim]
         # chaque planche est à sa propre échelle : on ramène sa hauteur médiane à target * h
@@ -129,8 +141,9 @@ def main():
         strip_scale = target * spec.get("h", 1.0) / heights[len(heights) // 2]
         for c, f in enumerate(keyed[anim]):
             p = to_pixel(f, strip_scale, palette_img)
-            # pieds sur l'ancre, centré horizontalement (décalage optionnel par animation)
-            ox = ANCHOR[0] - p.size[0] // 2 + spec.get("dx", 0)
+            # pieds sur l'ancre : on centre sur les pieds (bas de la silhouette), pas sur la boîte,
+            # sinon un bras tendu ferait reculer le corps
+            ox = ANCHOR[0] - feet_center(p) + spec.get("dx", 0)
             oy = ANCHOR[1] - p.size[1] + spec.get("dy", 0)
             atlas.alpha_composite(p, (c * CELL[0] + max(0, ox), r * CELL[1] + max(0, oy)))
         meta["animations"][anim] = {"row": r, "frames": len(keyed[anim]), "fps": spec["fps"], "loop": spec["loop"]}
